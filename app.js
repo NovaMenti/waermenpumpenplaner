@@ -4,7 +4,7 @@ import {draw} from './map.js'
 import {pdf} from './pdf.js'
 const $=q=>document.querySelector(q),main=$('main'),dialog=$('dialog'),key='bern-plan-1'
 const fresh=()=>({p:45,l:'50',d:'10',a:[],center:null,address:'',lot:null,pt:null,sort:'dBA_A2',compare:[]})
-let s=JSON.parse(localStorage.getItem(key)||'null')||fresh(),models=document.documentElement.hasAttribute('data-local')?await fetch('modelle.json').then(r=>r.json()).catch(()=>[]):[],data,own,hits=[],view={},seq=0,timer,search,route
+let s=JSON.parse(localStorage.getItem(key)||'null')||fresh(),models=await fetch('modelle.json').then(r=>r.json()).catch(()=>[]),data,own,hits=[],view={},seq=0,timer,search,route
 const save=()=>localStorage.setItem(key,JSON.stringify(s)),esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),fmt=(v,n=2)=>Number.isFinite(v)?v.toFixed(n).replace('.',','):'–',floor=v=>fmt(Math.floor(v*100)/100),R=()=>radius(num(s.l),+s.p),D=()=>hits[0]?.d??NaN
 const link=(id,t,cls='')=>`<a class="btn ${cls}" href="#${id}">${t}</a>`,btn=(id,t,c='')=>`<button data-act="${id}" class="${c}">${t}</button>`,input=(id,t,ph='',text=false)=>`<label>${t}<input data-field="${id}" ${text?'':'inputmode="decimal"'} placeholder="${ph}" value="${esc(s[id])}"></label>`
 const aue='https://www.weu.be.ch/de/start/themen/klima-energie/energie/energiegesetzgebung/energievorschriften-beim-bauen/meldeverfahren/voraussetzungen.html'
@@ -94,7 +94,8 @@ function orientation(){
  <small><a href="${aue}" target="_blank" rel="noopener">Alle acht Voraussetzungen beim Kanton Bern ↗</a></small></section>`
 }
 const toggle=(id,title,on)=>`<label class="toggle"><input type="checkbox" data-toggle="${id}" ${on?'checked':''}>${title}</label>`
-const choose=m=>s.id===m.id?'<span class="chosen">✓ Im Plan</span>':btn('model:'+m.id,'Auswählen')
+const indoor=m=>/Innenaufstellung/i.test(m.model)
+const choose=m=>indoor(m)?'<small>Nur innen</small>':s.id===m.id?'<span class="chosen">✓ Im Plan</span>':btn('model:'+m.id,'Auswählen')
 function address(){
  main.innerHTML=steps(0)+`<section class="paper address"><div class="tag">Schritt 1 von 4</div><h1>Wo steht Ihr Haus?</h1><p>Wählen Sie eine Adresse. Im nächsten Schritt bestätigen Sie das Grundstück auf der Karte.</p>
  ${count()?'<p class="note">Ihre Vorprüfung bleibt gespeichert. '+count()+' von 8 Themen beantwortet.</p>':''}
@@ -147,7 +148,7 @@ function refresh(){
  if(!s.confirmed){$('[data-act=confirm]').disabled=!own;paint();return}
  const d=D(),r=R(),ok=d>=r
  $('#stats').innerHTML=!s.pt?'<p class="note">Setzen Sie den Punkt, um den Abstand zu messen.</p>':!Number.isFinite(d)?'<p class="warn">Keine zuverlässige Entfernung im Kartenausschnitt.</p>':`<div class="measurement ${ok?'':'short'}"><b>${ok?'Der Abstand reicht für den Schallradius.':'Der Abstand ist zu klein.'}</b><div class="metrics"><div><small>Nächste Fassade</small><strong>${fmt(d)} m</strong></div><div><small>${ok?'Reserve':'Es fehlen'}</small><strong>${fmt(Math.abs(d-r))} m</strong></div></div>Parzelle ${hits.map(h=>h.h.owner?.nummer||'unbekannt').join(', ')} · max. ${floor(limit(d,+s.p))} dB(A)${Math.abs(d-r)<.3?'<br>Grenzfall – Messung prüfen.':''}</div>`
- $('#models').innerHTML=models.length?btn('catalog',Number.isFinite(d)?models.filter(m=>mr(m)<=d).length+' von '+models.length+' Wärmepumpen passen hier →':'Wärmepumpe auswählen →','plain wide'):''
+ $('#models').innerHTML=models.length?btn('catalog',Number.isFinite(d)?models.filter(m=>!indoor(m)&&mr(m)<=d).length+' von '+models.length+' Modelle passen zum Abstand →':'Wärmepumpe auswählen →','plain wide'):''
  $('#layerNote').textContent=[view.area?'Grün zeigt mögliche Mittelpunkte, Orange zu wenig Abstand. Gepunktete Flächen bleiben zu prüfen.':'',view.shadow?'Grau zeigt den geometrischen Schatten. Der Schallradius bleibt gleich.':''].join(' ').trim()
  $('[data-act=next]').disabled=!s.pt
  paint()
@@ -204,7 +205,7 @@ function withState(state,fn){const original=s;try{s=state;return fn()}finally{s=
 function editor(details=false){
  draft={...s};mode='edit'
  modal(details?'Gerät und Nachweise':'Ihre Wärmepumpe',`
- ${details?'':`<div class="split device"><b>${pump()}</b>${models.length?btn('catalog','Modell wählen'):'<a target="_blank" rel="noopener" href="https://www.fws.ch/schalldaten-verzeichnis/">FWS-Verzeichnis ↗</a>'}</div>${manual()}`}
+ ${details?'':`<div class="split device"><b>${pump()}</b>${models.length?btn('catalog','Modell auswählen'):'<a target="_blank" rel="noopener" href="https://www.fws.ch/schalldaten-verzeichnis/">FWS-Verzeichnis ↗</a>'}</div>${manual()}`}
  ${details?`<div class="grid">${input('width','Breite in m')}${input('depth','Tiefe in m')}${input('angle','Drehung ab Ost in °')}${input('road','Strassenabstand in m')}</div>${input('proof','Nachweis der Empfindlichkeitsstufe','',true)}${equipment()}`:''}
  <div class="row">${btn('close','Abbrechen')}${btn('apply','Speichern','primary')}</div>`)
 }
@@ -214,7 +215,7 @@ function catalog(){
  const body=`<p>„Auswählen“ übernimmt ein Modell in Ihren Plan. Für den Vergleich markieren Sie zwei bis vier Geräte links.</p>
  <div class="searchRow">${input('q','Hersteller oder Modell','Modell suchen …',true)}</div>
  <details id="filters"><summary>Weitere Filter</summary><div class="grid">${input('kw','Min. kW A−7/W35')}${input('a2','Min. kW A2-Teillast')}${input('db','Max. A2 dB(A)')}${input('max','Max. Radius in m')}</div><label>Aufsteigend sortieren<select data-field="sort">${Object.entries({dBA_A2:'Schallleistung',kW_A2:'A2-Teillast',kW_max_Aminus7_W35:'Maximum A−7/W35'}).map(([k,t])=>`<option value="${k}" ${s.sort===k?'selected':''}>${t}</option>`).join('')}</select></label>${btn('clearFilters','Filter löschen','plain')}</details>
- <div id="bar"></div><div id="list"></div><small>FWS-Stichprobe · 16.12.2026 · Heizleistung mit dem Betrieb klären.</small>`
+ <div id="bar"></div><div id="list"></div><small><a href="https://www.fws.ch/schalldaten-verzeichnis/" target="_blank" rel="noopener">FWS-Schalldatenverzeichnis ↗</a> · Stichprobe vom 16.12.2026 · Aufstellungsart und Heizleistung mit dem Betrieb prüfen.</small>`
  if(route==='katalog')dialog.close();if(route==='katalog')main.innerHTML='<section class="paper catalog"><h1>Wärmepumpen auswählen</h1>'+body+'</section>'
  else modal('Wärmepumpen auswählen',body,true)
  if(s.kw||s.a2||s.db||s.max)$('#filters').open=true
@@ -222,9 +223,9 @@ function catalog(){
 }
 function list(){
  const d=D();if(!Number.isFinite(d))fitOnly=false
- const ms=models.filter(m=>(m.producer+' '+m.model).toLowerCase().includes((s.q||'').toLowerCase())&&(!s.kw||num(m.kW_max_Aminus7_W35)>=num(s.kw))&&(!s.a2||num(m.kW_A2)>=num(s.a2))&&(!s.db||num(m.dBA_A2)<=num(s.db))&&(!s.max||mr(m)<=num(s.max))&&(!fitOnly||mr(m)<=d)).sort((a,b)=>(num(a[s.sort])||Infinity)-(num(b[s.sort])||Infinity))
+ const ms=models.filter(m=>(m.producer+' '+m.model).toLowerCase().includes((s.q||'').toLowerCase())&&(!s.kw||num(m.kW_max_Aminus7_W35)>=num(s.kw))&&(!s.a2||num(m.kW_A2)>=num(s.a2))&&(!s.db||num(m.dBA_A2)<=num(s.db))&&(!s.max||mr(m)<=num(s.max))&&(!fitOnly||!indoor(m)&&mr(m)<=d)).sort((a,b)=>(num(a[s.sort])||Infinity)-(num(b[s.sort])||Infinity))
  $('#bar').innerHTML=`<div class="split"><b>${ms.length} Modelle · ES ${level()}</b>${Number.isFinite(d)?toggle('fit','Nur passende Modelle',fitOnly):''}<button class="primary" data-act="compare" ${s.compare.length<2?'disabled':''}>Vergleichen (${s.compare.length}/4)</button></div>`
- $('#list').innerHTML=ms.length?`<table><thead><tr><th>Vergleich</th><th>Modell</th><th>A2</th><th>Radius</th><th>Max. A−7/W35</th><th></th></tr></thead><tbody>${ms.map(m=>`<tr><td><input type="checkbox" aria-label="${esc(m.model)} vergleichen" data-mark="${m.id}" ${s.compare.includes(m.id)?'checked':s.compare.length===4?'disabled':''}></td><td><b>${esc(m.model)}</b><small>${esc(m.producer)}</small></td><td>${esc(m.dBA_A2)} dB(A)${num(m.dBA_A2)<num(s.l)?'<small>↓ Leiser</small>':''}</td><td>${fmt(mr(m))} m${Number.isFinite(d)?'<small>'+(mr(m)<=d?'Passt':'Zu gross')+'</small>':''}</td><td>${power(m,'kW_max_Aminus7_W35')}</td><td>${choose(m)}</td></tr>`).join('')}</tbody></table>`:'<p>Keine Treffer. Filter anpassen oder den A2-Wert manuell eingeben.</p>'
+ $('#list').innerHTML=ms.length?`<table><thead><tr><th>Vergleich</th><th>Modell</th><th>A2</th><th>Radius</th><th>Max. A−7/W35</th><th></th></tr></thead><tbody>${ms.map(m=>`<tr><td><input type="checkbox" aria-label="${esc(m.model)} vergleichen" data-mark="${m.id}" ${s.compare.includes(m.id)?'checked':s.compare.length===4?'disabled':''}></td><td><b>${esc(m.model)}</b><small>${esc(m.producer)}</small></td><td>${esc(m.dBA_A2)} dB(A)${num(m.dBA_A2)<num(s.l)?'<small>↓ Leiser</small>':''}</td><td>${fmt(mr(m))} m${Number.isFinite(d)&&!indoor(m)?'<small>'+(mr(m)<=d?'Passt':'Zu gross')+'</small>':''}</td><td>${power(m,'kW_max_Aminus7_W35')}</td><td>${choose(m)}</td></tr>`).join('')}</tbody></table>`:'<p>Keine Treffer. Filter anpassen oder den A2-Wert manuell eingeben.</p>'
 }
 function comparison(){
  const ms=s.compare.map(model).filter(Boolean)
@@ -248,7 +249,7 @@ function render(){
  if(!dialog.open)dialog.replaceChildren()
  request++;clearTimeout(timer);route=location.hash.slice(1)||'start'
  $('nav').className=''
- $('nav').innerHTML=[['start','Start'],['plan','Meine Planung'],['katalog','Modelle'],['rechner','Schallrechner']].filter(([id])=>id!=='katalog'||models.length).map(([v,t])=>`<a class="${route===v||v==='plan'&&['check','unterlagen'].includes(route)?'active':''}" href="#${v}">${t}</a>`).join('')
+ $('nav').innerHTML=[['start','Start'],['plan','Meine Planung'],['katalog','Modelle'],['rechner','Schallrechner']].map(([v,t])=>`<a class="${route===v||v==='plan'&&['check','unterlagen'].includes(route)?'active':''}" href="#${v}">${t}</a>`).join('')
  if(['plan','check','unterlagen'].includes(route)&&(s.center||s.a.some(Boolean)||s.id)){s.last=route;save()}
  if(!data&&s.center&&['plan','check','unterlagen','katalog'].includes(route)&&!(editing&&route==='plan')){main.innerHTML='Kartendaten werden geladen …';init();return}
  if(route==='plan'){if(editing||!s.center)address();else plan()}
@@ -256,8 +257,8 @@ function render(){
  else if(route==='check')check()
  else if(route==='unterlagen')report()
  else if(route==='rechner')withState(quick,calculator)
- else if(route==='katalog'){if(!models.length)return go('rechner');fitOnly=false;catalog()}
- else if(route==='quellen')main.innerHTML='<div class="wrap panel"><h2>Quellen und Hinweise</h2>'+info.replace('<details>','<details open>')+'Eingaben bleiben in diesem Browser. Adresssuche, Hausnummern und Strassennamen basieren auf den amtlichen Gebäudeadress- und Strassenverzeichnissen von swisstopo. Die Suche läuft lokal. Den Schallwert finden Sie im FWS-Verzeichnis.<p>Die Gemeinde prüft Meldungen über eBau. Keine automatische Übermittlung.</p>'+btn('reset','Alle Eingaben löschen')+'</div>'
+ else if(route==='katalog'){if(!models.length){main.innerHTML='<div class="paper wrap"><h2>Katalog nicht geladen</h2><p>Bitte laden Sie die Seite erneut oder geben Sie den Schallwert manuell ein.</p>'+link('rechner','Zum Schallrechner')+'</div>';return}fitOnly=false;catalog()}
+ else if(route==='quellen')main.innerHTML='<div class="wrap panel"><h2>Quellen und Hinweise</h2>'+info.replace('<details>','<details open>')+'Eingaben bleiben in diesem Browser. Adresssuche, Hausnummern und Strassennamen basieren auf den amtlichen Gebäudeadress- und Strassenverzeichnissen von swisstopo. Die Suche läuft lokal. Der Katalog enthält eine Auswahl von 75 Modellen aus dem FWS-Schalldatenverzeichnis vom 16.12.2026. Prüfen Sie die aktuellen Herstellerangaben vor der Meldung.<p>Die Gemeinde prüft Meldungen über eBau. Keine automatische Übermittlung.</p>'+btn('reset','Alle Eingaben löschen')+'</div>'
  else home()
 }
 document.oninput=e=>{
