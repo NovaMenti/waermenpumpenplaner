@@ -8,7 +8,7 @@ export function pdf(s,data,own,hits,m,status,questions,tasks,topics,checked,pend
  const size=plan?Math.max(210,Math.ceil(4*reach+40)):210
  const doc=new window.jspdf.jsPDF({unit:'mm',format:[size,size+87],precision:5})
  if(reviewURL){
-  const caption=(lang==='fr'?'Vérification par la commune':'Gemeindeprüfung öffnen')+(localOnly?(lang==='fr'?' (local)':' (lokal)'):'')
+  const caption=(lang==='fr'?'Ouvrir la planification partagée':'Geteilte Planung öffnen')+(localOnly?(lang==='fr'?' (local)':' (lokal)'):'')
   doc.setFontSize(10).setTextColor('#005780').textWithLink(caption,14,9,{url:reviewURL})
   doc.setDrawColor('#005780').line(14,10,14+doc.getTextWidth(caption),10)
  }
@@ -16,7 +16,7 @@ export function pdf(s,data,own,hits,m,status,questions,tasks,topics,checked,pend
  const text=(t,x,y,n=10)=>doc.setFontSize(n).setTextColor('#173f40').text(String(t),x,y)
  const source=tr("Amtliche Vermessung Kanton Bern · Kommunale Nutzungsplanung © Gemeinden des Kantons Bern")
  const title=t=>{
-   text(tr("WÄRMEPUMPENPLANER · ENTWURF").replace(/ +(?=ENTWURF|PROJET)/," · "),14,15,8)
+   text(tr("WÄRMEPUMPENPLANER · ENTWURF"),14,15,8)
    doc.setFontSize(17)
    text(t,14,27,doc.getNumberOfPages()===1?Math.min(17,17*(size-119)/doc.getTextWidth(t)):17)
  }
@@ -27,7 +27,7 @@ export function pdf(s,data,own,hits,m,status,questions,tasks,topics,checked,pend
  doc.setFont('helvetica','bold')
  text(lang==='fr'?'Ce PDF ne constitue pas une annonce.':'Dieses PDF ist nicht die Meldung!',left+4,13,11)
  doc.setFont('helvetica','normal')
- text(lang==='fr'?'Joignez ce PDF à votre dossier dans eBau.':'Laden Sie dieses PDF in eBau hoch.',left+4,19,10)
+ text(lang==='fr'?'Portail du canton de Berne':'Portal des Kantons Bern',left+4,19,10)
  doc.setTextColor('#005780').setFontSize(10)
  doc.textWithLink(portal,left+4,25.5,{url:'https://'+portal+'/'})
  doc.setDrawColor('#005780').setLineWidth(.2).line(left+4,26.3,left+4+doc.getTextWidth(portal),26.3)
@@ -102,9 +102,15 @@ export function pdf(s,data,own,hits,m,status,questions,tasks,topics,checked,pend
   text(name,legendX+7,b+1,8)
   legendX+=doc.getTextWidth(name)+12
  }
- text(((m ? m.producer+' '+m.model : [s.make,s.type].filter(Boolean).join(' '))||tr("Manuelle Eingabe"))+'   ·   '+s.l+' dB(A)   ·   '+tr('ES')+' '+({45:'II',50:'III',55:'IV'}[s.p])+'   '+tr("·   Radius")+' '+f(r)+' m',14,b+10)
- text('LV95 '+s.pt.map(v=>f(v)).join(' / '),14,b+17)
- text(tr('Abstand zur nächsten Fassade')+'  '+(Number.isFinite(hits[0]?.d)?f(hits[0].d)+' m':tr('offen')),90,b+17)
+ const deviceName=(m?m.producer+' '+m.model:[s.make,s.type].filter(Boolean).join(' '))||tr('Manuelle Eingabe')
+ const lines=doc.setFontSize(10).splitTextToSize(deviceName,size-30)
+ // Keep the plan at 1:500. The project details repeat the full name for long free-text entries.
+ if(lines.length>2)lines[1]=lines[1].slice(0,-4)+'...'
+ lines.slice(0,2).forEach((line,i)=>text(line,14,b+8+i*4.5))
+ if(lines.length>1)b+=4.5
+ text(s.l+' dB(A)   ·   '+tr('ES')+' '+({45:'II',50:'III',55:'IV'}[s.p])+'   '+tr('·   Radius')+' '+f(r)+' m',14,b+13,9)
+ text('LV95 '+s.pt.map(v=>f(v)).join(' / '),14,b+19)
+ text(tr('Abstand zur nächsten Fassade')+'  '+(Number.isFinite(hits[0]?.d)?f(hits[0].d)+' m':tr('offen')),90,b+19)
  // Keep one full line for handwritten measurements on the printed plan.
  function distanceField(left,label,value){
    text(label,left,b+29)

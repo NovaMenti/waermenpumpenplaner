@@ -1,12 +1,25 @@
 import {inside,near} from './domain.js'
-export async function load(center){
+export function coverage(geo,pt){
+ return geo.extent-Math.max(Math.abs(pt[0]-geo.center[0]),Math.abs(pt[1]-geo.center[1]))
+}
+
+// Keep the address as the search point, but load enough surroundings for the whole lot.
+export async function parcelData(point){
+ const initial=await load(point)
+ const lot=initial.lot(point)
+ if(!lot||lot.rings[0].every(pt=>coverage(initial,pt)>=70))return initial
+ const half=lot.rings[0].reduce((max,[x,y])=>Math.max(max,Math.abs(x-lot.mid[0]),Math.abs(y-lot.mid[1])),0)
+ return load(lot.mid,Math.ceil(half)+160)
+}
+
+export async function load(center,extent=160){
  let features=[],missing=false,version='Stichprobe'
  try{
  const index=await (await fetch('tiles/index.json')).json()
  version=index.version
  const keys=new Set(index.keys),jobs=[]
- for(let x=Math.floor((center[0]-160)/500);x<=Math.floor((center[0]+160)/500);x++)
- for(let y=Math.floor((center[1]-160)/500);y<=Math.floor((center[1]+160)/500);y++){
+ for(let x=Math.floor((center[0]-extent)/500);x<=Math.floor((center[0]+extent)/500);x++)
+ for(let y=Math.floor((center[1]-extent)/500);y<=Math.floor((center[1]+extent)/500);y++){
  const k=x+'-'+y
  if(!keys.has(k)){missing=true;continue}
  jobs.push(fetch('tiles/'+version+'/'+k+'.gz').then(async r=>{
@@ -25,12 +38,12 @@ export async function load(center){
  for(const rings of g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:g.type==='LineString'?[[g.coordinates]]:g.type==='MultiLineString'?[g.coordinates]:[]){
  let left=Infinity,right=-Infinity,top=-Infinity,bottom=Infinity
  for(const [x,y] of rings[0]){left=Math.min(left,x);right=Math.max(right,x);top=Math.max(top,y);bottom=Math.min(bottom,y)}
- if(left>center[0]+160||right<center[0]-160||bottom>center[1]+160||top<center[1]-160)continue
+ if(left>center[0]+extent||right<center[0]-extent||bottom>center[1]+extent||top<center[1]-extent)continue
  all.push({...p,rings,id:p.egrid||p.objectid||p.nummer,mid:[(left+right)/2,(top+bottom)/2]})
  }}
  const layer=name=>all.filter(f=>f.layer===name),lots=layer('Parzelle'),houses=layer('Gebäude'),lot=pt=>lots.find(f=>inside(pt,f.rings))
  for(const h of houses)h.owner=lot(h.inside||h.mid)
- return {version,missing,lots,houses,lot,zones:layer('Zone'),es:layer('ES'),lines:layer('Linie').filter(l=>l.nkantart_bez_de==='Baulinie')}
+ return {center,extent,version,missing,lots,houses,lot,zones:layer('Zone'),es:layer('ES'),lines:layer('Linie').filter(l=>l.nkantart_bez_de==='Baulinie')}
 }
 // Extend the visual highlight along the same facade, keeping the exact projection.
 function facade(h,edge){
@@ -57,10 +70,11 @@ export function neighbours(data,own){
 }
 
 export async function labels([east,north],data){
+ const {extent}=data
  const index=await (await fetch('labels/index.json')).json()
  const jobs=[]
- for(let x=Math.floor((east-160)/1000);x<=Math.floor((east+160)/1000);x++)
- for(let y=Math.floor((north-160)/1000);y<=Math.floor((north+160)/1000);y++){
+ for(let x=Math.floor((east-extent)/1000);x<=Math.floor((east+extent)/1000);x++)
+ for(let y=Math.floor((north-extent)/1000);y<=Math.floor((north+extent)/1000);y++){
  const key=x+'-'+y
  if(!index.keys.includes(key))continue
  jobs.push(fetch('labels/'+key+'.gz').then(async r=>{
@@ -68,7 +82,7 @@ export async function labels([east,north],data){
  return new Response(bytes[0]===31?new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')):bytes).json()
  }))
  }
- const nearby=([x,y])=>Math.abs(x-east)<160&&Math.abs(y-north)<160
+ const nearby=([x,y])=>Math.abs(x-east)<extent&&Math.abs(y-north)<extent
  const roads=[]
  for(const [addresses,lines] of await Promise.all(jobs)){
  for(const p of addresses){
@@ -77,7 +91,7 @@ export async function labels([east,north],data){
  if(parcel)(parcel.numbers??=new Set()).add(p[2])
  }
  for(const [name,segments] of lines){
- const visible=segments.filter(([a,b])=>nearby(a)||nearby(b)||near([east,north],[[a,b]]).d<160)
+ const visible=segments.filter(([a,b])=>nearby(a)||nearby(b)||near([east,north],[[a,b]]).d<extent)
  if(visible.length)roads.push([name,visible])
  }
  }

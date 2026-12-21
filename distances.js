@@ -1,12 +1,25 @@
 import {inside,near,num} from './domain.js'
 
 // MOPUBE groups roads and paths together. These are measured distances, not setbacks.
-export async function roadbeds([x,y]){
- const response=await fetch('roadbeds/'+Math.floor(x/2000)+'-'+Math.floor(y/2000)+'.gz')
- if(!response.ok)throw Error('roadbeds')
- const bytes=new Uint8Array(await response.arrayBuffer())
- const polygons=await new Response(bytes[0]===31?new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')):bytes).json()
- return polygons.filter(([ring])=>ring.some(([a,b])=>Math.abs(a-x)<=210&&Math.abs(b-y)<=210)||inside([x,y],[ring])||near([x,y],[ring]).d<=210)
+export async function roadbeds([x,y],extent=160){
+ const jobs=[],reach=extent-70
+ // A tile includes a 200 m margin. Beyond its core use the local tile for measurements.
+ for(let i=Math.floor((x-reach)/2000);i<=Math.floor((x+reach)/2000);i++)
+ for(let j=Math.floor((y-reach)/2000);j<=Math.floor((y+reach)/2000);j++){
+  const tile=i+'-'+j
+  jobs.push(fetch('roadbeds/'+tile+'.gz').then(async response=>{
+   if(!response.ok)throw Error('roadbeds')
+   const bytes=new Uint8Array(await response.arrayBuffer())
+   const polygons=await new Response(bytes[0]===31?new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')):bytes).json()
+   const range=reach+120
+   return polygons.filter(rings=>{
+    const keep=inside([x,y],rings)||near([x,y],rings).d<=range*Math.SQRT2
+    if(keep)rings.tile=tile
+    return keep
+   })
+  }))
+ }
+ return (await Promise.all(jobs)).flat()
 }
 
 export function footprint(s){
@@ -45,9 +58,10 @@ export function distancesFor(s,data,own){
  if(!s.pt||!own||data?.missing||s.changed)return result
  const shape=footprint(s)
  if(!own.clip)result.boundary=closest(shape,own.rings)
+ const tile=s.pt.map(v=>Math.floor(v/2000)).join('-')
  for(const rings of data.roadbeds||[]){
+  if(rings.tile&&rings.tile!==tile)continue
   const hit=inside(s.pt,rings)?{p:s.pt,q:s.pt,d:0}:closest(shape,rings)
-  // The source tile has a 200 m buffer and the pump is within 90 m of the search.
   if(hit.d<=100&&hit.d<(result.road?.d??Infinity))result.road=hit
  }
  return result

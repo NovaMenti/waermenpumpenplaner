@@ -1,7 +1,8 @@
 import {endLabel} from './distances.js'
 import {inside,near,num} from './domain.js'
 import {lang} from './locale.js'
-import {measure} from './data.js'
+import {coverage} from './data.js'
+export const northArrow=()=>`<svg class="north" viewBox="0 0 36 48" aria-label="${lang==='fr'?'Nord':'Norden'}" role="img"><text x="18" y="13" text-anchor="middle" font-size="13" font-weight="700" fill="#153d40">N</text><path d="M18 17 29 43 18 37 7 43Z" fill="white" stroke="#153d40" stroke-width="1.6"/><path d="M18 17V37L7 43Z" fill="#153d40"/></svg>`
 export function draw(canvas,data,s,own,r,hits,view){
  const ctx=canvas.getContext('2d'),w=canvas.clientWidth,H=canvas.clientHeight,k=Math.min(w,H)/view.span
  canvas.width=w*2;canvas.height=H*2
@@ -46,8 +47,8 @@ export function draw(canvas,data,s,own,r,hits,view){
  const others=data.houses.filter(h=>h.owner?.id!==own.id&&near(view.c,h.rings).d<view.span*2+r)
  for(let x=0;x<w;x+=7)for(let y=0;y<H;y+=7){
  const pt=view.world(x,y)
- if(!inside(pt,own.rings)||Math.max(...pt.map((v,j)=>Math.abs(v-s.center[j])))>=90)continue
- const uncertain=data.missing||s.changed||r>Math.min(...pt.map((v,j)=>160-Math.abs(v-s.center[j])))
+ if(!inside(pt,own.rings)||coverage(data,pt)<0)continue
+ const uncertain=data.missing||s.changed||r>coverage(data,pt)
  if(uncertain)checkZone=true
  ctx.fillStyle=uncertain?'#e7be7788':others.some(h=>near(pt,h.rings).d<r)?'#ea514e99':'#39bb8888'
  ctx.fillRect(x,y,7,7);ctx.fillStyle='#58412655';ctx.fillRect(x,y,2,2)
@@ -65,7 +66,7 @@ export function draw(canvas,data,s,own,r,hits,view){
  for(const h of data.houses)path(h.rings,'#718887',h.owner?.id===own?.id?'#8aaba6':'#c9d4d4',1.3)
  const zone=canvas.parentElement.querySelector('.checkZone')
  if(zone)zone.hidden=!checkZone
- const m=[20,10,5,2,1].find(v=>v*k<=Math.min(98,w*.21))||1
+ const m=[100,50,20,10,5,2,1].find(v=>v*k<=Math.min(98,w*.21))||1
  const right=w<500?10:16
  canvas.parentElement.style.setProperty('--north-right',(right+m*k/2)+'px')
  const occupied=[]

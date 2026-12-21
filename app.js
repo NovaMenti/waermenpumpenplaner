@@ -1,17 +1,17 @@
-import {technical,readSheet} from './technical.js'
+import {technical} from './technical.js'
 import {reviewLink,reviewPage} from './review.js'
 import {roadbeds,distancesFor} from "./distances.js"
 import {lang,setLanguage,tr,row,measures,selections,missingMeasures} from './locale.js'
 import {num,radius,limit,inside,near,assess} from './domain.js'
-import {load,labels,measure,neighbours} from './data.js'
-import {draw} from './map.js'
+import {parcelData,coverage,labels,measure,neighbours} from './data.js'
+import {draw,northArrow} from './map.js'
 import {pdf} from './pdf.js'
 const $=q=>document.querySelector(q),main=$('main'),dialog=$('dialog')
 const fresh=()=>({p:45,l:'50',d:'10',a:[],center:null,address:'',lot:null,pt:null,sort:'dBA_A2',compare:[]})
 const models=await fetch('modelle.json',{cache:'no-cache'}).then(r=>r.json()).catch(()=>[])
 const bi=(de,fr)=>lang==='fr'?fr:de
 function start(s=fresh(),restored=null){
-let data,own,hits=[],view={},seq=0,timer,search,route
+let sharedCopy,data,own,hits=[],view={},seq=0,timer,search,route
 const save=()=>{s.started=true},esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),fmt=(v,n=2)=>Number.isFinite(v)?v.toFixed(n).replace('.',','):'–',floor=v=>fmt(Math.floor(v*100)/100),R=()=>radius(num(s.l),+s.p),D=()=>hits[0]?.d??NaN
 const link=(id,t,cls='')=>`<a class="btn ${cls}" href="#${id}">${t}</a>`,btn=(id,t,c='')=>`<button data-act="${id}" class="${c}">${t}</button>`,input=(id,t,ph='',text=false)=>`<label>${t}<input data-field="${id}" ${text?'':'inputmode="decimal"'} placeholder="${ph}" value="${esc(s[id])}"></label>`
 const aue='https://www.weu.be.ch/de/start/themen/klima-energie/energie/energiegesetzgebung/energievorschriften-beim-bauen/meldeverfahren/voraussetzungen.html'
@@ -21,8 +21,21 @@ const manual=()=>input('l',tr("Schallleistung A2 in dB(A)"))+'<small>'+tr("Im FW
 const paths=['M6 5H4V22H20V5H18M9 3H15V7H9ZM8 14L11 17L17 11','M2 6L8 3L16 6L22 3V19L16 22L8 19L2 22ZM8 3V19M16 6V22','M4 2H20V22H4ZM8 6H16V9H8ZM8 13H9M12 13H13M16 13H17M8 17H9M12 17H13M16 17H17']
 const icon=i=>`<svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[i]}"/></svg>`
 const cards=[['orientierung',tr("Brauche ich eine Baubewilligung?"),tr("Erfahren Sie, wann eine Meldung genügt und was Sie mit Ihrem Installationsbetrieb klären."),tr("Ablauf ansehen")],['plan',bi('Wie komme ich zu meiner Wärmepumpe?','Comment choisir ma pompe à chaleur ?'),bi('Prüfen Sie Standort und Schallradius. Den Wärmebedarf Ihres Hauses klären Sie mit dem Installationsbetrieb.','Vérifiez le site et le rayon acoustique. Demandez à votre installateur d’évaluer les besoins en chaleur.'),tr("Standort planen")],['rechner',tr("Wie gross ist der Schallradius?"),tr("Berechnen Sie den nötigen Abstand oder den maximalen Schallpegel ohne Adresse."),tr("Schallradius berechnen")]]
+$('footer.siteFooter').innerHTML=`<a class="footerCredit" href="https://novamenti.ai/" target="_blank" rel="noopener noreferrer">${bi('Entwickelt von','Développé par')} <img src="novamenti-wordmark.png" alt="NovaMenti" width="88" height="18"></a><div><a href="#quellen">${tr('Quellen und Hinweise')}</a><a href="#impressum">${bi('Impressum','Mentions légales')}</a></div>`
+function imprint(){
+ main.innerHTML=`<article class="wrap paper legal">
+ <h1>${bi('Impressum','Mentions légales')}</h1>
+ <h2>${bi('Entwicklung und Kontakt','Développement et contact')}</h2>
+ <address>NovaMenti AI Product Lab<br>
+ <a href="https://novamenti.ai/" target="_blank" rel="noopener noreferrer">novamenti.ai ↗</a> · <a href="https://novamenti.ai/#contact" target="_blank" rel="noopener noreferrer">${bi('Kontaktformular','Formulaire de contact')} ↗</a></address>
+ <h2>${bi('Zum Wärmepumpenplaner','À propos du planificateur')}</h2>
+ <p>${bi('Der Wärmepumpenplaner ist eine unabhängige Planungshilfe für den Kanton Bern. Die Vorprüfung ersetzt keinen Entscheid der zuständigen Behörde. Bei Fragen zum Verfahren wenden Sie sich an Ihre Gemeinde.','Ce planificateur est une aide indépendante pour le canton de Berne. La vérification préliminaire ne remplace pas une décision des autorités compétentes. Pour toute question sur la procédure, adressez-vous à votre commune.')}</p>
+ <h2>${bi('Daten und Privatsphäre','Données et confidentialité')}</h2>
+ <p>${bi('Ihre Eingaben werden im Browser verarbeitet. Die App speichert Ihre Sprachwahl auf diesem Gerät. Wenn Sie eine Planung teilen, enthält der Link die Projektangaben und Antworten. Wer den Link oder das PDF mit diesem Link erhält, kann diese Angaben lesen und weitergeben.','Vos données sont traitées dans le navigateur. L’application mémorise votre langue sur cet appareil. Le lien de partage contient les données du projet et les réponses. Toute personne disposant du lien ou du PDF qui le contient peut les consulter et les transmettre.')}</p>
+ <a href="#quellen">${tr('Quellen und Hinweise')} →</a></article>`
+}
 function home(){
- main.innerHTML=`<section class="hero"><img src="haus.svg" alt=""><div class="tag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22S4 14 4 9a8 8 0 1 1 16 0Q20 14 12 22Z"/><circle cx="12" cy="9" r="3"/></svg>${bi('Planungshilfe','Aide à la planification')}</div><h1>${lang==="fr"?"Planifiez votre":"Ihre Wärmepumpe"}<br>${tr("einfach planen")}</h1><p>${tr("Prüfen Sie die Voraussetzungen, finden Sie einen geeigneten Standort und berechnen Sie den Schallradius.")}</p></section>${s.started?'<div class="row">'+link(s.last||'plan',tr("Planung fortsetzen"))+btn('reset',tr("Zurücksetzen"))+'</div>':''}<div class="cards">${cards.map(([id,t,p,b],i)=>`<a class="card" href="#${id}"><span class="icon">${icon(i)}</span><h2>${t}</h2><p>${p}</p><b>${b} <span>→</span></b></a>`).join('')}</div><footer><span>${tr("ⓘ &nbsp; Unabhängige Planungshilfe für das Meldeverfahren ab 1. Januar 2027")}</span><a href="#quellen">${tr("Quellen und Hinweise ↗")}</a></footer>`
+ main.innerHTML=`<section class="hero"><img src="haus.svg" alt=""><div class="tag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22S4 14 4 9a8 8 0 1 1 16 0Q20 14 12 22Z"/><circle cx="12" cy="9" r="3"/></svg>${bi('Planungshilfe','Aide à la planification')}</div><h1>${lang==="fr"?"Planifiez votre":"Ihre Wärmepumpe"}<br>${tr("einfach planen")}</h1><p>${tr("Prüfen Sie die Voraussetzungen, wählen Sie den Standort und berechnen Sie den Schallradius. Am Schluss können Sie die vorbereiteten Unterlagen für Ihre Meldung als PDF herunterladen.")}</p></section>${s.started?'<div class="row">'+link(s.last||'plan',tr("Planung fortsetzen"))+btn('reset',tr("Zurücksetzen"))+'</div>':''}<div class="cards">${cards.map(([id,t,p,b],i)=>`<a class="card" href="#${id}"><span class="icon">${icon(i)}</span><h2>${t}</h2><p>${p}</p><b>${b}<svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></b></a>`).join('')}</div><small class="independent">${tr("ⓘ &nbsp; Unabhängige Planungshilfe für das Meldeverfahren ab 1. Januar 2027")}</small>`
 }
 const model=id=>models.find(m=>m.id===id),mr=m=>radius(num(m.dBA_A2),+s.p)
 const questions=[11,13,16,18,20,24,26,38,14,12,10].map(row)
@@ -34,7 +47,7 @@ function nextSteps(failed){
  return `<section class="nextSteps"><h2>${bi('Wie weiter?','Et maintenant ?')}</h2>
  <ol><li>${failed?bi('Klären Sie mit der Bauverwaltung Ihrer Gemeinde, welche Unterlagen Sie für das Baugesuch benötigen.','Demandez au service des constructions de votre commune les pièces requises pour la demande de permis.'):bi('Klären Sie offene Punkte mit der Gemeinde und dem Installationsbetrieb.','Clarifiez les points en suspens avec la commune et votre installateur.')}</li>
  <li>${bi('Speichern Sie das PDF. Ergänzen Sie den Situationsplan, das Datenblatt und die verlangten Nachweise.','Enregistrez le PDF. Ajoutez le plan de situation, la fiche technique et les justificatifs requis.')}</li>
- <li>${failed?bi('Melden Sie sich in eBau an, eröffnen Sie ein Baugesuch und laden Sie die Unterlagen hoch. Reichen Sie das Gesuch dort ein.','Connectez-vous à eBau, créez une demande de permis, joignez les pièces et déposez la demande.'):bi('Laden Sie das PDF in eBau hoch. Das PDF allein ist keine Meldung.','Joignez le PDF dans eBau. Ce PDF ne constitue pas une annonce.')}</li></ol>
+ ${failed?'<li>'+bi('Eröffnen Sie das Baugesuch in eBau und folgen Sie den dortigen Anweisungen.','Créez la demande de permis dans eBau et suivez les instructions du portail.')+'</li>':''}</ol>
  <a class="btn primary" href="https://www.portal.ebau.apps.be.ch/" target="_blank" rel="noopener noreferrer">${bi('eBau öffnen ↗','Ouvrir eBau ↗')}</a></section>`
 }
 const language=document.querySelector('#language')
@@ -50,14 +63,11 @@ language.onclick=e=>{
 document.querySelector('#menu').ariaLabel=tr('Menü')
 document.title=bi('Wärmepumpenplaner','Pompes à chaleur')
 document.querySelector('.brand').lastChild.textContent=document.title
-let showMissing=false
 function prevention(){
- const missing=missingMeasures(s)
  return `<p>${tr('Bitte mindestens eine Option pro Gruppe auswählen.')}</p>`+
  measures().map(group=>{
  const {id,label,options}=group
- const invalid=showMissing&&missing.some(g=>g.id===id)
- return `<fieldset class="prevention" aria-invalid="${invalid}">
+ return `<fieldset class="prevention">
  <legend>${label.replace(/\s*:$/,'')}<small class="required">${tr('Pflichtfeld')}</small></legend>
  ${options.map(({key,text})=>`<label class="measure"><input type="checkbox" data-measure="${key}" ${s[key]?'checked':''}><span>${text}</span></label>`).join('')}
  </fieldset>`
@@ -83,7 +93,7 @@ function measuredValue(key){
  return Number.isFinite(distance)?fmt(distance):'–'
 }
 function distances(plan=false){
- return `<div class="distances">${plan?'<h3>'+tr('Abstände')+'</h3>':''}<div class="grid">${input('boundary',tr('Grenzabstand in m'),measuredValue('boundary'))}${input('road',tr('Strassenabstand in m'),measuredValue('road'))}</div><small>${plan?'':`${bi('Graue Werte sind Schätzungen ab ','Valeurs grises estimées depuis ')}${num(s.width)>0&&num(s.depth)>0?bi('Geräterand','le bord de l’appareil'):bi('Pumpenmitte','le centre de la pompe')}${bi('. Strasse und Weg sind zusammen erfasst. Eigene Messwerte haben im PDF Vorrang. ','. Routes et chemins sont regroupés. Les mesures saisies priment dans le PDF. ')}`}<b>${tr('Von der Gemeinde zu prüfen.')}</b></small></div>`
+ return `<div class="distances">${plan?'<h3>'+tr('Abstände')+'</h3>':''}<div class="grid">${input('boundary',tr('Grenzabstand in m'),measuredValue('boundary'))}${input('road',tr('Strassenabstand in m'),measuredValue('road'))}</div><small>${tr('Von der Gemeinde zu prüfen.')}</small></div>`
 }
 function sheetFields(){
  const source=technical(model(s.id))
@@ -91,15 +101,14 @@ function sheetFields(){
  <p>${row(31)}</p>
  ${source?`<a href="${source.url}" target="_blank" rel="noopener noreferrer">${bi('Herstellerangaben prüfen','Vérifier les données du fabricant')} ↗</a>`:''}
  ${equipment()}
- <label>${bi('Datenblatt lokal auslesen (PDF)','Lire la fiche technique localement (PDF)')}<input id="readSheet" type="file" accept="application/pdf,.pdf"></label>
- <small id="sheetResult" role="status">${bi('Prüfen Sie die Angaben für das gewählte Modell am Typenschild. Die Datei bleibt auf Ihrem Gerät.','Vérifiez les données du modèle sur la plaque signalétique. Le fichier reste sur votre appareil.')}</small></section>`
+</section>`
 }
 function equipment(){return `<div class="grid">${input('cool',tr("Kältemittel"),'',true)}${input('class',tr("Sicherheitsklasse"),'',true)}${input('kg',tr("Füllmenge in kg"))}</div>`}
 async function init(){
- const token=++seq,geo=await load(s.center)
- await Promise.all([labels(s.center,geo).catch(()=>{geo.noLabels=true}),roadbeds(s.center).then(rows=>geo.roadbeds=rows).catch(()=>{geo.roadbeds=null})])
+ const token=++seq,geo=await parcelData(s.lot||s.center)
+ await Promise.all([labels(geo.center,geo).catch(()=>{geo.noLabels=true}),roadbeds(geo.center,geo.extent).then(rows=>geo.roadbeds=rows).catch(()=>{geo.roadbeds=null})])
  if(token!==seq)return
- data=geo;own=s.lot&&data.lot(s.lot)
+ data=geo;own=s.lot&&data.lot(s.lot);data.loadedLot=own?.id
  view={area:!!(s.confirmed&&!s.pt&&hasPump()),boundary:true,road:true,span:52,c:s.pt||s.center,empty:neighbours(data,own)}
  if(s.version&&s.version!==data.version)s.changed=true
  s.version=data.version
@@ -107,23 +116,28 @@ async function init(){
  update()
  render()
 }
-function valid(pt){return own&&data.lot(pt)?.id===own.id&&!data.houses.some(h=>inside(pt,h.rings))&&Math.max(...pt.map((v,j)=>Math.abs(v-s.center[j])))<90}
+function valid(pt){return own&&data.lot(pt)?.id===own.id&&!data.houses.some(h=>inside(pt,h.rings))&&coverage(data,pt)>=0}
 function update(){
  view.distances=distancesFor(s,data,own)
- hits=s.pt&&own?measure(data,own,s.pt):[];if(s.pt&&D()>Math.min(...s.pt.map((v,j)=>160-Math.abs(v-s.center[j]))))hits=[]
+ hits=s.pt&&own?measure(data,own,s.pt):[];if(s.pt&&D()>coverage(data,s.pt))hits=[]
  const canCheck=s.pt&&(model(s.id)||s.manualA2)&&!data.missing&&!s.changed&&Number.isFinite(D())&&R()>0&&D()>R()&&(s.p==45||s.proof)&&!view.empty.some(l=>near(s.pt,l.rings).d<=R())&&!data.lines.some(l=>near(s.pt,l.rings).d<=R())
  if(s.autoSound&&!canCheck){s.a[5]='Unklar';s.autoSound=false}
- if(canCheck&&(s.autoSound||!s.a[5]||s.recheck?.includes(5))&&!issue(5)){
+ if(canCheck&&!s.sharedSnapshot&&(s.autoSound||!s.a[5]||s.recheck?.includes(5))&&!issue(5)){
   s.a[5]='Ja';s.autoSound=true;s.recheck=s.recheck?.filter(j=>j!==5)
  }
 }
 function paint(){
- const canvas=$('canvas')
+ const canvas=$('.plan canvas')
  if(!canvas)return
  draw(canvas,data,s,own,hasPump()?R():NaN,hits,view)
 }
 function move(i){if(!s.pt&&s.confirmed&&own){let best;for(let r=.25;r<80&&!best;r+=.5)for(let j=0;j<32;j++){const pt=[s.lot[0]+r*Math.cos(j*Math.PI/16),s.lot[1]+r*Math.sin(j*Math.PI/16)];if(valid(pt)){best=pt;break}}if(best){place(best);view.c=best;paint()}return}if(s.pt)place([s.pt[0]+[-.1,0,0,.1][i],s.pt[1]+[0,.1,-.1,0][i]])}
-function zoom(f){view.span=Math.max(12,Math.min(180,view.span*f));paint()}
+function zoom(f){
+ const maxSpan=Math.max(180,(data.extent-160)*2.4)
+ view.span=Math.max(12,Math.min(maxSpan,view.span*f))
+ if(f>1&&view.span===maxSpan&&data.extent>160&&own?.id===data.loadedLot)view.c=own.mid
+ paint()
+}
 let options=[],request=0
 function startSearch(){
  if(search)return
@@ -149,7 +163,7 @@ delete s.saved
 let editing=false,mode='',draft,quick={l:s.l,p:s.p,d:s.d,reverse:false},different=false,fitOnly=false
 if(restored){quick=restored.quick;editing=restored.editing}
 const checked=i=>i===2&&s.a[8]==='Nein'?[8,11,2]:groups[i]
-const complete=i=>(i!==6||!missingMeasures(s).length)&&checked(i).every(j=>s.a[j])
+const complete=i=>checked(i).every(j=>s.a[j])
 const count=()=>topics.filter((_,i)=>complete(i)).length
 const ready=()=>s.confirmed&&s.pt&&own&&hasPump()
 const pump=()=>esc(model(s.id)?.model||[s.make,s.type].filter(Boolean).join(' ')||tr("Manueller Schallwert"))
@@ -186,6 +200,7 @@ function address(){
  $('#address').oninput=e=>lookup(e.target.value)
 }
 function invalidate(...indices){
+ if(indices.includes(5))delete s.sharedSnapshot
  for(const j of indices)if(s.a[j]){
   if(s.a[j]!=='Unklar')s.recheck=[...new Set([...(s.recheck||[]),j])]
   s.a[j]='Unklar'
@@ -229,7 +244,7 @@ function plan(){
  ${view.empty.length?''+tr("Grundstücke ohne erkanntes Gebäude in der Nähe:")+' '+[...new Set(view.empty.map(l=>esc(l.nummer)))].join(', ')+'. ':''}
  ${data.lines.length?''+tr("Violette Linien zeigen mögliche Baugrenzen.")+' ':''}${tr("Die Empfindlichkeitsstufe (ES) bestimmt den zulässigen Lärm. Prüfen Sie die Einstellung mit der Gemeinde.")}</details>
  <div class="next">${btn('next',count()===8?tr("Zu den Unterlagen →"):tr("Zur freiwilligen Checkliste →"),'primary wide')}${count()<8?link('unterlagen',tr("Direkt zu den Unterlagen"),'plain wide'):''}</div>`:''}</section>
- <div class="mapFrame"><div class="map"><canvas tabindex="0" aria-label="${tr('Standortkarte. Pfeiltasten verschieben die Pumpe.')}"></canvas><div class="layers">${s.confirmed?'<details class="layerMenu"><summary>'+tr("Kartenoptionen")+'</summary>'+toggle('boundary',bi('Grenzabstand','Distance à la limite'),view.boundary)+toggle('road',bi('Strasse / Weg','Route / chemin'),view.road)+toggle('area',tr("Flächensuche"),view.area)+toggle('shadow',bi('Schall-Abschirmung','Écran acoustique'),view.shadow)+'</details>':''}</div><div class="tools">${btn('plus','+')}${btn('minus','−')}${btn('center','◎')}</div><svg class="north" viewBox="0 0 36 48" aria-label="${bi('Norden','Nord')}" role="img"><text x="18" y="13" text-anchor="middle" font-size="13" font-weight="700" fill="#153d40">N</text><path d="M18 17 29 43 18 37 7 43Z" fill="white" stroke="#153d40" stroke-width="1.6"/><path d="M18 17V37L7 43Z" fill="#153d40"/></svg>
+ <div class="mapFrame"><div class="map"><canvas tabindex="0" aria-label="${tr('Standortkarte. Pfeiltasten verschieben die Pumpe.')}"></canvas><div class="layers">${s.confirmed?'<details class="layerMenu"><summary>'+tr("Kartenoptionen")+'</summary>'+toggle('boundary',bi('Grenzabstand','Distance à la limite'),view.boundary)+toggle('road',bi('Strasse / Weg','Route / chemin'),view.road)+toggle('area',tr("Flächensuche"),view.area)+toggle('shadow',bi('Schall-Abschirmung','Écran acoustique'),view.shadow)+'</details>':''}</div><div class="tools">${btn('plus','+')}${btn('minus','−')}${btn('center','◎')}</div>${northArrow()}
  ${s.confirmed?`<div class="mapTip" hidden>${bi('Verschieben Sie den Punkt, um weitere Standorte zu prüfen.','Déplacez le point pour vérifier d’autres sites.')}</div><div class="legend"></div>`:''}</div>
  <div class="mapCredit">${tr('AV Bern · Gemeinden BE · © swisstopo')}</div></div></div>`
  const c=$('canvas')
@@ -311,7 +326,12 @@ function place(pt){
  document.querySelectorAll('.distances input').forEach(el=>{el.value='';el.setCustomValidity('')})
  }
  s.pt=pt}
- else{$('#notice').textContent=tr("Bitte innerhalb des Grundstücks im Freien wählen, höchstens 90 m vom Suchpunkt.");return}
+ else{
+  $('#notice').textContent=data.lot(pt)?.id!==own?.id?bi('Bitte wählen Sie einen Punkt innerhalb der bestätigten Parzelle.','Choisissez un point dans la parcelle confirmée.'):
+   data.houses.some(h=>inside(pt,h.rings))?bi('Hier steht ein Gebäude. Wählen Sie eine freie Stelle auf der Parzelle.','Un bâtiment occupe cet emplacement. Choisissez un espace libre sur la parcelle.'):
+   bi('Für diesen Punkt fehlen Kartendaten.','Les données cartographiques manquent pour ce point.')
+  return
+ }
  save();refresh()
 }
 function check(){
@@ -349,7 +369,7 @@ function feedback(){
  <div>${tr('Grund:')} ${a.fail.map(esc).join(', ')}</div>
  <p>${bi('Nach Ihren Angaben reicht eine Meldung nicht aus. Klären Sie mit der Gemeinde, welche Nachweise Sie für das Baugesuch in eBau benötigen.','Selon vos réponses, une annonce ne suffit pas. Demandez à votre commune quels justificatifs joindre à votre demande de permis dans eBau.')}</p>
  <p>${bi('Sie können die Vorprüfung fortsetzen oder direkt zu den Unterlagen wechseln. Ihre bisherigen Antworten bleiben erhalten.','Vous pouvez poursuivre la vérification ou accéder directement aux documents. Vos réponses sont conservées.')}</p>
- ${link('unterlagen',bi('Zu den Unterlagen →','Accéder aux documents →'),'primary')}
+ ${link('unterlagen',bi('Zu den Unterlagen →','Accéder aux documents →'))}
  </div>`
 }
 const localOnly=['localhost','127.0.0.1','[::1]'].includes(location.hostname)
@@ -369,9 +389,9 @@ function snapshot(){
 function sharing(){
  const url=snapshot()
  if(!url)return modal(bi('Teilen','Partager'),bi('Eingaben zu lang. Bitte Freitexte kürzen.','Données trop longues. Veuillez raccourcir les textes.'))
- modal(bi('Prüf-Link teilen','Partager le lien'),`<p>${bi('Der Link enthält Adresse, Standort, Geräteangaben und Antworten. Wer ihn hat, kann die Daten lesen und weitergeben. Nur mit berechtigten Personen teilen.','Le lien contient l’adresse, le site, les données techniques et les réponses. Toute personne disposant du lien peut les lire et les transmettre. Partagez-le uniquement avec les personnes autorisées.')}</p>
+ modal(bi('Planung teilen','Partager la planification'),`<p>${bi('Der Link enthält Adresse, Standort, Geräteangaben und Antworten. Wer ihn hat, kann die Daten lesen und weitergeben. Nur mit berechtigten Personen teilen.','Le lien contient l’adresse, le site, les données techniques et les réponses. Toute personne disposant du lien peut les lire et les transmettre. Partagez-le uniquement avec les personnes autorisées.')}</p>
  ${localOnly?'<p class="warn">'+bi('Lokale Vorschau – der Link funktioniert nur auf diesem Rechner.','Aperçu local – le lien fonctionne uniquement sur cet ordinateur.')+'</p>':''}
- <input readonly id="reviewURL" aria-label="URL" value="${esc(url)}"><div class="row">${btn('copyReview',bi('Link kopieren','Copier le lien'),'primary')}<a class="btn" target="_blank" rel="noopener noreferrer" href="${esc(url)}">${bi('Prüfung öffnen ↗','Ouvrir la vérification ↗')}</a></div><p id="copied" role="status"></p>`)
+ <input readonly id="reviewURL" aria-label="URL" value="${esc(url)}"><div class="row">${btn('copyReview',bi('Link kopieren','Copier le lien'),'primary')}<a class="btn" target="_blank" rel="noopener noreferrer" href="${esc(url)}">${bi('Geteilte Planung öffnen ↗','Ouvrir la planification partagée ↗')}</a></div><p id="copied" role="status"></p>`)
 }
 function report(){
  const a=status(),has=ready(),started=s.a.some(Boolean)
@@ -387,7 +407,7 @@ function report(){
  <h3>${row(45)}</h3><ul><li>${row(46)}</li><li>${row(47)}</li></ul>
  <hr><div class="split"><h2>${tr("Vorprüfung")}</h2><b>${count()} ${bi('von 8 bearbeitet','sur 8 traités')+' · '+topics.filter((_,i)=>pending(i)).length+' '+bi('offen','à clarifier')}</b></div>
  ${topics.map((t,i)=>`<div class="reportLine"><div><b>${i+1}. ${t}</b>${checked(i).map(j=>'<div class="answerLine"><span>'+questions[j]+'</span><strong>'+tr(s.a[j]||'Offen')+'</strong></div>').join('')}${i===6?selections(s).map(v=>'<p>'+esc(v)+'</p>').join(''):''}${pending(i)?'<small>'+tr("Zu klären ·")+' '+tasks[i]+'</small>':''}</div>${pencil('step:'+i,lang==='fr'?'Modifier '+t:t+' bearbeiten')}</div>`).join('')}
- <p><small>${bi('Das PDF enthält einen Prüf-Link mit den Projektangaben. Teilen Sie es nur mit berechtigten Personen.','Le PDF contient un lien avec les données du projet. Réservez-le aux personnes autorisées.')}</small></p>
+ <p><small>${bi('Das PDF enthält einen Link zur geteilten Planung. Teilen Sie es nur mit berechtigten Personen.','Le PDF contient un lien avec les données du projet. Réservez-le aux personnes autorisées.')}</small></p>
  <div class="row">${btn('document',tr("PDF-Vorschau"),'primary')}${link('check',tr("Vorprüfung bearbeiten"))}</div><small>${tr("Keine automatische Einreichung bei eBau. Die Gemeinde entscheidet über das Verfahren.")}</small>${info}</section>`
 }
 function pending(i){
@@ -478,7 +498,18 @@ function render(){
  if(route!=='katalog')s.returnToCheck=false
  $('nav').className=''
  $('nav').innerHTML=[['start',tr("Start")],['plan',tr("Meine Planung")],['katalog',tr("Modelle")],['rechner',tr("Schallrechner")]].map(([v,t])=>`<a class="${route===v||v==='plan'&&['check','unterlagen'].includes(route)?'active':''}" href="#${v}">${t}</a>`).join('')
- if(route.startsWith('pruefung='))return reviewPage(main,route,questions,topics,groups,esc)
+ if(route.startsWith('pruefung=')){
+  sharedCopy=reviewPage(main,route,questions,topics,groups,esc)
+  return
+ }
+ if(sharedCopy){
+  const copy={...fresh(),...sharedCopy,started:true,sharedSnapshot:true}
+  const device=models.find(m=>m.producer===copy.make&&m.model===copy.type&&num(m.dBA_A2)===num(copy.l))
+  if(device&&copy.manualA2){copy.id=device.id;copy.manualA2=false}
+  sharedCopy=null
+  seq++;search?.terminate()
+  return start(copy)
+ }
  if(['plan','check','unterlagen'].includes(route)&&(s.center||s.a.some(Boolean)||s.id)){s.last=route;save()}
  if(!data&&s.center&&['plan','check','unterlagen','katalog'].includes(route)&&!(editing&&route==='plan')){main.innerHTML=tr("Kartendaten werden geladen …");init();return}
  if(route==='plan'){if(editing||!s.center)address();else plan()}
@@ -487,30 +518,9 @@ function render(){
  else if(route==='unterlagen')report()
  else if(route==='rechner')withState(quick,calculator)
  else if(route==='katalog'){if(!models.length){main.innerHTML='<div class="paper wrap"><h2>'+tr("Katalog nicht geladen")+'</h2><p>'+tr("Bitte laden Sie die Seite erneut oder geben Sie den Schallwert manuell ein.")+'</p>'+link('rechner',tr("Zum Schallrechner"))+'</div>';return}fitOnly=false;catalog()}
+ else if(route==='impressum')imprint()
  else if(route==='quellen')main.innerHTML='<div class="wrap panel"><h2>'+tr("Quellen und Hinweise")+'</h2>'+info.replace('<details>','<details open>')+privacy+' '+esc(catalogInfo)+' · '+bi('Adress- und Strassenverzeichnisse von swisstopo. Modellwerte vor der Meldung prüfen.','Répertoires des adresses et des rues de swisstopo. Vérifiez les valeurs avant l’annonce.')+'<p>'+tr("Die Gemeinde prüft Meldungen über eBau. Keine automatische Übermittlung.")+'</p>'+btn('reset',''+tr("Alle Eingaben löschen"))+'</div>'
  else home()
-}
-document.onchange=async e=>{
- const field=e.target
- if(field.id!=='readSheet'||!field.files.length)return
- const result=$('#sheetResult')
- field.disabled=true
- result.textContent=bi('PDF wird gelesen …','Lecture du PDF…')
- try{
-  const found=await readSheet(field.files[0])
-  if(!field.isConnected)return
-  const entries=Object.entries(found)
-  if(!entries.length)throw Error('empty')
-  const labels={cool:tr('Kältemittel'),class:tr('Sicherheitsklasse'),kg:tr('Füllmenge in kg')}
-  const details=entries.map(([k,v])=>labels[k]+' '+v).join(' · ')
-  if(!confirm(pump().replaceAll('&amp;','&')+'\n'+details+'\n'+bi('Werte für dieses Modell prüfen und übernehmen? Fehlende Werte bleiben leer.','Vérifier et reprendre ces valeurs pour ce modèle ? Les données manquantes resteront vides.'))){
-   result.textContent=bi('Angaben unverändert.','Valeurs inchangées.');return
-  }
-  Object.assign(s,{cool:'',kg:'',class:''},found)
-  invalidate(7);save();check()
-  $('#sheetResult').textContent=bi('Erkannte Werte übernommen. Fehlende Angaben bitte ergänzen.','Valeurs reprises. Complétez les données manquantes.')
- }catch{result.textContent=bi('Keine eindeutigen Werte gefunden. Bitte manuell eintragen.','Aucune valeur univoque. Veuillez saisir les données manuellement.')}
- finally{field.disabled=false;field.value=''}
 }
 document.oninput=e=>{
  const measure=e.target.dataset.measure
@@ -586,7 +596,9 @@ document.onclick=async e=>{
  if(a==='hit'&&options[+b])return locate(options[+b])
  if(a==='plus'||a==='minus')return zoom(a==='plus'?.75:1.33)
  if(a==='center'){view.c=s.pt||s.center;view.span=52;return paint()}
- if(a==='confirm'&&own){s.confirmed=true;view.siteFirst=false;view.area=hasPump();view.shadow=false}
+ if(a==='confirm'&&own){s.confirmed=true;view.siteFirst=false;view.area=hasPump();view.shadow=false
+  if(own.id!==data.loadedLot){main.textContent=tr('Kartendaten werden geladen …');return init()}
+ }
  if(a==='siteFirst'||a==='chooseAgain'){
   view.siteFirst=a==='siteFirst';refresh()
   if(view.siteFirst){
@@ -637,13 +649,6 @@ document.onclick=async e=>{
  save()
  {
  const y=scrollY;check();window.scrollTo(0,y);document.querySelector('[data-act="'+action+'"]').focus({preventScroll:true})}
- return
- }
- if(route==='check'&&((a==='advance'&&s.step>=6)||(a==='step'&&+b===7)||(a==='stage'&&b==='3'&&s.step===6))&&missingMeasures(s).length){
- showMissing=true;s.step=6;save();check()
- const first=$('.prevention[aria-invalid="true"]')
- first.scrollIntoView({block:'center'})
- first.querySelector('input').focus({preventScroll:true})
  return
  }
  if(a==='step'){s.step=+b;save();return go('check')}
