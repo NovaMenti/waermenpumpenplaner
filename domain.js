@@ -20,8 +20,10 @@ export function near([x,y]      ,rings          ){
  }
  return {d,q,edge}
 }
-export function assess(a         ,volume       ,conflict        ){
- const reasons=['Gebäudenutzung oder Bauzone','Gerätevolumen','Strassenabstand','K-Objekt oder nationales Denkmal','FWS-Eintrag','Schallradius']
- const fail=reasons.filter((_,i)=>a[i]==='Nein'||i===1&&volume>2||i===5&&conflict)
- return {fail,title:fail.length?'Baubewilligung erforderlich':Array.from({length:12},(_,i)=>a[i]).every((v,i)=>v==='Ja'||i===9&&a[8]==='Ja')&&volume<=2?'Meldeverfahren kommt infrage':'Abklärung nötig'}
+export function assess(a         ,volume                 ,conflict        ){
+ const reasons                  =[[10,'Heizsystem'],[0,'Gebäudenutzung'],[9,'Bauzone'],[1,'Gerätevolumen'],[8,'Grenzabstand oder Zustimmung'],[2,'Strassenabstand'],[3,'Art. 7 BewD'],[4,'FWS-Eintrag'],[5,'Schallradius'],[6,'Vorsorge'],[7,'Brandschutz']]
+ const failed=reasons.filter(([i])=>(i===8?a[8]==='Nein'&&a[11]==='Nein':a[i]==='Nein')||i===1&&volume!==undefined&&volume>2||i===5&&conflict)
+ const fail=failed.map(([,label])=>label)
+ const complete=Array.from({length:11},(_,i)=>i===8&&a[8]==='Nein'?a[11]:a[i]).every(v=>v==='Ja')
+ return {fail,failedQuestions:failed.map(([id])=>id),title:fail.length?'Baubewilligung erforderlich':complete&&(volume===undefined||volume<=2)?'Meldeverfahren kommt infrage':'Abklärung nötig'}
 }

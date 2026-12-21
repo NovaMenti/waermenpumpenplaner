@@ -1,4 +1,6 @@
+import {endLabel} from './distances.js'
 import {inside,near,num} from './domain.js'
+import {lang} from './locale.js'
 import {measure} from './data.js'
 export function draw(canvas,data,s,own,r,hits,view){
  const ctx=canvas.getContext('2d'),w=canvas.clientWidth,H=canvas.clientHeight,k=Math.min(w,H)/view.span
@@ -18,14 +20,36 @@ export function draw(canvas,data,s,own,r,hits,view){
  ctx.fillStyle=color;ctx.fillText(value,x,y+1)
  }
  for(const l of data.lots)path(l.rings,'#a4b7aa',l.id===own?.id?'#d1efde':'#f3f5ee')
- if(view.area)for(const l of view.empty||[])path(l.rings,'#a37a3b','#f4dfb777')
+ if(view.road)for(const rings of data.roadbeds||[])path(rings,'#c68639','#f6dbb577',1)
+ // Include neighbouring lots that cross the viewport, even if all vertices lie outside it.
+ function visible(rings){
+  if(inside(view.c,rings))return true
+  return rings.some(ring=>ring.some((pt,i)=>{
+   const [x,y]=xy(pt),[u,v]=xy(ring[(i+1)%ring.length])
+   if(x>=0&&x<=w&&y>=0&&y<=H)return true
+   if(Math.max(x,u)<0||Math.min(x,u)>w||Math.max(y,v)<0||Math.min(y,v)>H)return false
+   const crosses=(a,b,c,d,edge,max)=>{
+    if(a===b)return false
+    const t=(edge-a)/(b-a),q=c+t*(d-c)
+    return t>=0&&t<=1&&q>=0&&q<=max
+   }
+   return crosses(x,u,y,v,0,H)||crosses(x,u,y,v,w,H)||crosses(y,v,x,u,0,w)||crosses(y,v,x,u,H,w)
+  }))
+ }
+ let checkZone=false
+ if(view.area)for(const l of view.empty||[])if(visible(l.rings)){
+  checkZone=true
+  path(l.rings,'#a37a3b','#e7be7788')
+ }
  if(own)for(const l of data.lots)if(l.id===own.id)path(l.rings,'#087c60',null,2.5)
  if(view.area&&own&&r>0){
  const others=data.houses.filter(h=>h.owner?.id!==own.id&&near(view.c,h.rings).d<view.span*2+r)
  for(let x=0;x<w;x+=7)for(let y=0;y<H;y+=7){
  const pt=view.world(x,y)
- if(!inside(pt,own.rings))continue
- ctx.fillStyle=others.some(h=>near(pt,h.rings).d<r)?'#f59b7a99':'#39bb8888'
+ if(!inside(pt,own.rings)||Math.max(...pt.map((v,j)=>Math.abs(v-s.center[j])))>=90)continue
+ const uncertain=data.missing||s.changed||r>Math.min(...pt.map((v,j)=>160-Math.abs(v-s.center[j])))
+ if(uncertain)checkZone=true
+ ctx.fillStyle=uncertain?'#e7be7788':others.some(h=>near(pt,h.rings).d<r)?'#ea514e99':'#39bb8888'
  ctx.fillRect(x,y,7,7);ctx.fillStyle='#58412655';ctx.fillRect(x,y,2,2)
  }}
  if(view.shadow&&s.pt){
@@ -39,6 +63,11 @@ export function draw(canvas,data,s,own,r,hits,view){
  ctx.fillStyle='#233b5533';ctx.fill()
  }
  for(const h of data.houses)path(h.rings,'#718887',h.owner?.id===own?.id?'#8aaba6':'#c9d4d4',1.3)
+ const zone=canvas.parentElement.querySelector('.checkZone')
+ if(zone)zone.hidden=!checkZone
+ const m=[20,10,5,2,1].find(v=>v*k<=Math.min(98,w*.21))||1
+ const right=w<500?10:16
+ canvas.parentElement.style.setProperty('--north-right',(right+m*k/2)+'px')
  const occupied=[]
  function reserve(x,y,width,height){
  const box=[x-width/2,y-height/2,x+width/2,y+height/2]
@@ -46,7 +75,27 @@ export function draw(canvas,data,s,own,r,hits,view){
  occupied.push(box);return true
  }
  if(s.pt){const [x,y]=xy(s.pt);reserve(x,y,36,36)}
- for(const a of hits){const [x,y]=xy(s.pt.map((v,j)=>(v+a.q[j])/2));reserve(x,y,80,28)}
+ const canvasBox=canvas.getBoundingClientRect()
+ for(const control of canvas.parentElement.querySelectorAll('.layers,.tools,.legend,.north,.mapTip')){
+  const b=control.getBoundingClientRect()
+  occupied.push([b.left-canvasBox.left-4,b.top-canvasBox.top-4,b.right-canvasBox.left+4,b.bottom-canvasBox.top+4])
+ }
+ occupied.push([w-right-m*k-6,H-40,w,H])
+ const dimensions=hits.map(a=>({m:{...a,p:s.pt},color:'#305ba1',facade:true}))
+ for(const key of ['boundary','road']){
+  const m=view.distances?.[key]
+  if(m&&view[key])dimensions.push({m,color:key==='boundary'?'#62389a':'#995000'})
+ }
+ for(const {m} of dimensions){
+  const [X,Y]=xy(m.q)
+  occupied.push([X-5,Y-5,X+5,Y+5])
+ }
+ ctx.font='600 13px Inter'
+ for(const entry of dimensions){
+  const {m}=entry
+  entry.value=m.d.toFixed(2).replace('.',',')+' m'
+  entry.pos=endLabel(xy(m.p),xy(m.q),ctx.measureText(entry.value).width+22,29,[4,4,w-4,H-4],reserve)
+ }
  // Label the nearest visible portion of each actual road centreline.
  const names=new Set()
  for(const [name,segments] of data.roads||[]){
@@ -84,13 +133,23 @@ export function draw(canvas,data,s,own,r,hits,view){
  const [x,y]=xy(s.pt),color=hits[0]?.d<r?'#bb3c35':'#096f60'
  if(Number.isFinite(r)&&r>0){ctx.beginPath();ctx.arc(x,y,r*k,0,7);ctx.fillStyle=color+'22';ctx.fill();ctx.strokeStyle=color;ctx.lineWidth=2.6;ctx.stroke()}
  for(const a of hits){
- path([a.edge],'#305ba1',null,6);ctx.setLineDash([6,4]);path([[s.pt,a.q]],'#233b45',null,2);ctx.setLineDash([])
- label(s.pt.map((v,j)=>(v+a.q[j])/2),a.d.toFixed(2).replace('.',',')+' m','#223c41',true)
+ path([a.edge],'#305ba1',null,6);ctx.setLineDash([6,4]);path([[s.pt,a.q]],'#305ba1',null,2);ctx.setLineDash([])
+
  }
+ for(const {m,color,facade} of dimensions){
+  if(facade)continue
+  path([[m.p,m.q]],'white',null,4)
+  path([[m.p,m.q]],color,null,2)
+  const [x,y]=xy(m.q)
+  ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,3.5,0,7);ctx.fill()
+ }
+ for(const {value,color,pos} of dimensions)if(pos)label(view.world(pos[0],pos[1]+3),value,color,true)
  const width=num(s.width),depth=num(s.depth),angle=num(s.angle||0)*Math.PI/180
  if(width>0&&depth>0&&Number.isFinite(angle))path([[[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]].map(([a,b])=>[s.pt[0]+(a*width*Math.cos(angle)-b*depth*Math.sin(angle))/2,s.pt[1]+(a*width*Math.sin(angle)+b*depth*Math.cos(angle))/2])],'#b32c28','#fc8176aa',2)
  for(const [rad,c] of [[14,'#163c4677'],[11,'white'],[8,'#0c4451']]){ctx.beginPath();ctx.arc(x,y,rad,0,7);ctx.fillStyle=c;ctx.fill()}
- }else label(view.c,'+','#0c4451',true)
- const m=k>14?5:10
- ctx.fillStyle='#183d41';ctx.fillRect(w-22-m*k,H-65,m*k,3);ctx.textAlign='right';ctx.fillText(m+' m',w-22,H-70)
+ }
+ const center=w-right-m*k/2
+ ctx.fillStyle='#183d41';ctx.fillRect(w-right-m*k,H-15,m*k,3)
+ ctx.font='600 12px Inter';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#ffffffdc'
+ ctx.strokeText(m+' m',center,H-21);ctx.fillText(m+' m',center,H-21)
 }
