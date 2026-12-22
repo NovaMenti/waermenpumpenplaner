@@ -25,5 +25,5 @@ export function assess(a         ,volume                 ,conflict        ){
  const failed=reasons.filter(([i])=>(i===8?a[8]==='Nein'&&a[11]==='Nein':a[i]==='Nein')||i===1&&volume!==undefined&&volume>2||i===5&&conflict)
  const fail=failed.map(([,label])=>label)
  const complete=Array.from({length:11},(_,i)=>i===8&&a[8]==='Nein'?a[11]:a[i]).every(v=>v==='Ja')
- return {fail,failedQuestions:failed.map(([id])=>id),title:fail.length?'Baubewilligung erforderlich':complete&&(volume===undefined||volume<=2)?'Meldeverfahren kommt infrage':'Abklärung nötig'}
+ return {fail,failedQuestions:failed.map(([id])=>id),title:fail.length?'Baubewilligung erforderlich':complete&&(volume===undefined||volume<=2)?'Meldeverfahren möglich':'Abklärung nötig'}
 }

@@ -157,3 +157,20 @@ header{padding:0 3%}main,main:has(.plan){width:95%;max-width:none;margin:24px au
 .legal h2{margin-top:24px}
 .legal p{margin:0 0 16px}
 @media(max-width:760px){.siteFooter{width:94%;margin-top:20px}.siteFooter>div{gap:14px}}
+
+.hero h1{max-width:17ch;text-wrap:balance}
+.hero p+p{margin-top:12px}
+@media(min-width:761px){
+ .hero{padding-block:clamp(30px,3vw,58px)}
+ .hero h1,.hero p{max-width:53%}
+ .hero>img{width:48%;object-fit:contain}
+}
+@media(max-width:760px){.hero h1{max-width:100%;overflow-wrap:anywhere}}
+.outline button{text-align:left;line-height:1.35}
+.outline button span,.legend i{flex:none}
+.legend i.facade{width:22px;height:2px;border:0;background:repeating-linear-gradient(90deg,currentColor 0 8px,transparent 8px 12px,currentColor 12px 14px,transparent 14px 18px)}
+.deviceSize{margin:6px 0 10px}
+.deviceSize summary{font-size:14px;color:#086956}
+.grid.dimensions,#filters .grid{align-items:end}
+@media(min-width:480px){.grid.dimensions{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:480px){.map .legend .lineKey{display:flex;flex-wrap:wrap}.map .legend .lineKey span:first-child{flex-basis:100%}}

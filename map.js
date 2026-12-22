@@ -1,5 +1,5 @@
-import {endLabel} from './distances.js'
-import {inside,near,num} from './domain.js'
+import {endLabel,footprint} from './distances.js'
+import {inside,near} from './domain.js'
 import {lang} from './locale.js'
 import {coverage} from './data.js'
 export const northArrow=()=>`<svg class="north" viewBox="0 0 36 48" aria-label="${lang==='fr'?'Nord':'Norden'}" role="img"><text x="18" y="13" text-anchor="middle" font-size="13" font-weight="700" fill="#153d40">N</text><path d="M18 17 29 43 18 37 7 43Z" fill="white" stroke="#153d40" stroke-width="1.6"/><path d="M18 17V37L7 43Z" fill="#153d40"/></svg>`
@@ -134,7 +134,7 @@ export function draw(canvas,data,s,own,r,hits,view){
  const [x,y]=xy(s.pt),color=hits[0]?.d<r?'#bb3c35':'#096f60'
  if(Number.isFinite(r)&&r>0){ctx.beginPath();ctx.arc(x,y,r*k,0,7);ctx.fillStyle=color+'22';ctx.fill();ctx.strokeStyle=color;ctx.lineWidth=2.6;ctx.stroke()}
  for(const a of hits){
- path([a.edge],'#305ba1',null,6);ctx.setLineDash([6,4]);path([[s.pt,a.q]],'#305ba1',null,2);ctx.setLineDash([])
+ path([a.edge],'#305ba1',null,6);ctx.setLineDash([8,4,2,4]);path([[s.pt,a.q]],'#305ba1',null,2);ctx.setLineDash([])
 
  }
  for(const {m,color,facade} of dimensions){
@@ -145,8 +145,8 @@ export function draw(canvas,data,s,own,r,hits,view){
   ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,3.5,0,7);ctx.fill()
  }
  for(const {value,color,pos} of dimensions)if(pos)label(view.world(pos[0],pos[1]+3),value,color,true)
- const width=num(s.width),depth=num(s.depth),angle=num(s.angle||0)*Math.PI/180
- if(width>0&&depth>0&&Number.isFinite(angle))path([[[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]].map(([a,b])=>[s.pt[0]+(a*width*Math.cos(angle)-b*depth*Math.sin(angle))/2,s.pt[1]+(a*width*Math.sin(angle)+b*depth*Math.cos(angle))/2])],'#b32c28','#fc8176aa',2)
+ const outline=footprint(s)
+ if(outline.length)path([outline],'#b32c28','#fc8176aa',2)
  for(const [rad,c] of [[14,'#163c4677'],[11,'white'],[8,'#0c4451']]){ctx.beginPath();ctx.arc(x,y,rad,0,7);ctx.fillStyle=c;ctx.fill()}
  }
  const center=w-right-m*k/2

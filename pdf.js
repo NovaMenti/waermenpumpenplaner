@@ -1,5 +1,5 @@
-import {lang,tr} from './locale.js'
-import {distancesFor,endLabel} from './distances.js'
+import {lang,tr,selections} from './locale.js'
+import {distancesFor,endLabel,footprint} from './distances.js'
 import {num,radius} from './domain.js'
 export function pdf(s,data,own,hits,m,status,questions,tasks,topics,checked,pending,reviewURL,localOnly){
  const r=radius(num(s.l),+s.p),plan=s.confirmed&&s.pt&&own&&r>0&&r<2000
@@ -47,11 +47,8 @@ export function pdf(s,data,own,hits,m,status,questions,tasks,topics,checked,pend
  for(const h of data.houses)for(const ring of h.rings)line(ring,'#677578',.2,'#e1e6e6')
  for(const l of data.lots)text(l.nummer,...xy(l.mid),8)
  doc.setDrawColor('#c02929').setLineWidth(.45).circle(x,y,2*r)
- const w=num(s.width),h=num(s.depth),angle=num(s.angle||0)*Math.PI/180
- if(w>0&&h>0&&Number.isFinite(angle)){
- const corners=[[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]].map(([u,v])=>[s.pt[0]+(u*w*Math.cos(angle)-v*h*Math.sin(angle))/2,s.pt[1]+(u*w*Math.sin(angle)+v*h*Math.cos(angle))/2])
- line(corners,'#ca2828',.35,'#ff7878')
- }
+ const corners=footprint(s)
+ if(corners.length)line(corners,'#ca2828',.35,'#ff7878')
  // 1:500 corresponds to 2 mm per metre. Keep the label legible for small circles.
  const radiusMM=2*r, tip=x+radiusMM, arrow=Math.min(2,radiusMM/3)
  doc.setDrawColor('#a11619').setLineWidth(.4).line(x,y,tip,y)
@@ -97,7 +94,7 @@ export function pdf(s,data,own,hits,m,status,questions,tasks,topics,checked,pend
  doc.setLineWidth(.5).line(14,b,34,b).line(14,b-1,14,b+1).line(34,b-1,34,b+1)
  text(tr("10 m    /    100 %, tatsächliche Grösse"),37,b+1)
  let legendX=106
- for(const [color,name] of [['#c02929',tr('Schallradius')],['#62389a',lang==='fr'?'Limite':'Grenze'],['#995000',lang==='fr'?'Route/chemin':'Strasse/Weg']]){
+ for(const [color,name] of [['#c02929',tr('Schallradius')],['#62389a',lang==='fr'?'Limite de parcelle':'Parzellenlinie'],['#995000',lang==='fr'?'Route/chemin':'Strasse/Weg']]){
   doc.setDrawColor(color).setLineWidth(.65).line(legendX,b,legendX+5,b)
   text(name,legendX+7,b+1,8)
   legendX+=doc.getTextWidth(name)+12
@@ -110,7 +107,7 @@ export function pdf(s,data,own,hits,m,status,questions,tasks,topics,checked,pend
  if(lines.length>1)b+=4.5
  text(s.l+' dB(A)   ·   '+tr('ES')+' '+({45:'II',50:'III',55:'IV'}[s.p])+'   '+tr('·   Radius')+' '+f(r)+' m',14,b+13,9)
  text('LV95 '+s.pt.map(v=>f(v)).join(' / '),14,b+19)
- text(tr('Abstand zur nächsten Fassade')+'  '+(Number.isFinite(hits[0]?.d)?f(hits[0].d)+' m':tr('offen')),90,b+19)
+ text((lang==='fr'?'Lieu d’immissions (façade)':'Immissionsort (Fassade)')+'  '+(Number.isFinite(hits[0]?.d)?f(hits[0].d)+' m':tr('offen')),90,b+19)
  // Keep one full line for handwritten measurements on the printed plan.
  function distanceField(left,label,value){
    text(label,left,b+29)
@@ -122,20 +119,20 @@ export function pdf(s,data,own,hits,m,status,questions,tasks,topics,checked,pend
  distanceField(14,lang==='fr'?'Distance à la limite':'Grenzabstand',Number.isFinite(num(s.boundary))?num(s.boundary):measured.boundary?.d)
  distanceField(107,lang==='fr'?'Distance à la route':'Strassenabstand',Number.isFinite(num(s.road))?num(s.road):measured.road?.d)
  text(lang==='fr'?'Mesures indicatives · Bord de route ou chemin · À vérifier par la commune.':'Richtwerte · Rand der Strassen- oder Wegfläche · Von der Gemeinde zu prüfen.',14,b+35,8)
- text(num(s.width)>0&&num(s.depth)>0?(lang==='fr'?'Bord de l’appareil':'Geräterand'):(lang==='fr'?'Centre de la pompe':'Pumpenmitte'),158,b+35,8)
+ text(lang==='fr'?'Bord de l’appareil':'Gerätekante',158,b+35,8)
  text(tr("Vor Ort prüfen. Fehlende Gerätemasse, Baulinien und Nachweise ergänzen."),14,b+42,9)
  text(source,14,b+49,8);text(tr("Stand 16.12.2026   /")+'   '+data.version,14,b+54,8)
  doc.addPage('a4')
  }
- title(tr("Vorprüfung zum Meldeverfahren"))
+ title(tr("Checkliste zum Meldeverfahren"))
  const bold=(t,x,y,n=11)=>{doc.setFont('helvetica','bold');text(t,x,y,n);doc.setFont('helvetica','normal')}
  const band=(y,h)=>doc.setFillColor('#e9f4ef').roundedRect(14,y,182,h,2,2,'F')
  band(34,22)
- bold(s.a.some(Boolean)||status.fail.length?status.title:tr("Vorprüfung noch nicht ausgefüllt"),19,43,12)
+ bold(s.a.some(Boolean)||status.fail.length?status.title:tr("Checkliste noch nicht ausgefüllt"),19,43,12)
  text(status.fail.length?doc.setFontSize(8).splitTextToSize(status.fail.join(', '),170):tr("Die Gemeinde entscheidet über das Verfahren. Offene Angaben bitte ergänzen."),19,50,9)
- let y=66
+ let y=64
  topics.forEach((name,i)=>{
- if(y+16+(i===6?10:0)+checked(i).reduce((h,j)=>h+doc.setFontSize(9).splitTextToSize(questions[j],145).length*4+2,0)>279){doc.addPage('a4');y=22}
+ if(y+11+(i===7?6:0)+checked(i).reduce((h,j)=>h+doc.setFontSize(9).splitTextToSize(questions[j],145).length*4+2,0)>279){doc.addPage('a4');y=22}
  bold((i+1)+'. '+name,14,y)
  text(pending(i)?tr("Zu klären"):tr("Beantwortet"),166,y,9)
  y+=5
@@ -145,7 +142,7 @@ export function pdf(s,data,own,hits,m,status,questions,tasks,topics,checked,pend
  bold(tr(s.a[j]||"Offen"),166,y,9)
  y+=lines.length*4+2
  }
- if(i===6){
+ if(i===7){
  const detail=tr("Kältemittel")+' '+(s.cool||'?')+' '+' / '+tr('Sicherheitsklasse')+' '+(s.class||'?')+' '+tr("/ Füllmenge")+' '+(s.kg||'?')+' kg'
  for(const line of doc.setFontSize(9).splitTextToSize(detail,177)){
  if(y>272){doc.addPage('a4');y=20}
@@ -153,7 +150,7 @@ export function pdf(s,data,own,hits,m,status,questions,tasks,topics,checked,pend
  }
  }
  doc.setDrawColor('#cbdcd5').setLineWidth(.2).line(14,y,196,y)
- y+=8
+ y+=6
  })
  text(tr("Stand 16.12.2026 · Keine automatische Einreichung"),14,286,9)
  doc.addPage('a4');title(tr("Projektangaben und nächste Schritte"))
@@ -168,6 +165,11 @@ export function pdf(s,data,own,hits,m,status,questions,tasks,topics,checked,pend
  para(((m ? m.producer+' '+m.model : [s.make,s.type].filter(Boolean).join(' '))||tr("Manueller Wert"))+' / A2 '+s.l+' dB(A) / '+tr('Radius')+' '+f(r)+' '+tr("m / ES-Nachweis")+' '+(s.proof||tr('offen')))
  para(''+tr("Gerät")+' '+(s.width||'?')+' × '+(s.depth||'?')+' '+tr("m / Drehung")+' '+(s.angle||0)+'°')
  para(''+tr("Kältemittel")+' '+(s.cool||'?')+' '+' / '+tr('Sicherheitsklasse')+' '+(s.class||'?')+' '+tr("/ Füllmenge")+' '+(s.kg||'?')+' kg')
+ const measures=selections(s)
+ if(measures.length){
+  para(topics[6],true)
+  for(const measure of measures)para(measure)
+ }
  para(tr("Offene Aufgaben"),true)
  tasks.forEach((t,i)=>{if(pending(i))para((i+1)+'. '+t)})
  if(s.a[8]==='Nein'&&s.a[11]==='Ja')para(lang==='fr'?'Joindre impérativement l’accord écrit des propriétaires concernés.':'Schriftliche Zustimmung der betroffenen Eigentümer beilegen.',true)

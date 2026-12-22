@@ -24,7 +24,7 @@ export async function roadbeds([x,y],extent=160){
 
 export function footprint(s){
  const w=num(s.width),h=num(s.depth),a=num(s.angle||0)*Math.PI/180
- if(!(w>0&&h>0&&Number.isFinite(a)))return [s.pt]
+ if(!s.pt||!(w>0&&h>0&&Number.isFinite(w)&&Number.isFinite(h)&&Number.isFinite(a)))return []
  return [[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]].map(([u,v])=>[s.pt[0]+(u*w*Math.cos(a)-v*h*Math.sin(a))/2,s.pt[1]+(u*w*Math.sin(a)+v*h*Math.cos(a))/2])
 }
 
@@ -34,7 +34,6 @@ function closest(shape,rings){
   const {q,d}=near(p,rings)
   if(d<best.d)best={p,q,d}
  }
- if(shape.length===1)return best
  for(const ring of rings)for(let i=1;i<ring.length;i++){
   const q=ring[i],a=ring[i-1]
   const {q:p,d}=near(q,[shape])
@@ -57,6 +56,8 @@ export function distancesFor(s,data,own){
  const result={}
  if(!s.pt||!own||data?.missing||s.changed)return result
  const shape=footprint(s)
+ // Setbacks are measured from the equipment edge, never from the acoustic centre.
+ if(!shape.length)return result
  if(!own.clip)result.boundary=closest(shape,own.rings)
  const tile=s.pt.map(v=>Math.floor(v/2000)).join('-')
  for(const rings of data.roadbeds||[]){

@@ -16,11 +16,11 @@ const save=()=>{s.started=true},esc=v=>String(v??'').replaceAll('&','&amp;').rep
 const link=(id,t,cls='')=>`<a class="btn ${cls}" href="#${id}">${t}</a>`,btn=(id,t,c='')=>`<button data-act="${id}" class="${c}">${t}</button>`,input=(id,t,ph='',text=false)=>`<label>${t}<input data-field="${id}" ${text?'':'inputmode="decimal"'} placeholder="${ph}" value="${esc(s[id])}"></label>`
 const aue='https://www.weu.be.ch/de/start/themen/klima-energie/energie/energiegesetzgebung/energievorschriften-beim-bauen/meldeverfahren/voraussetzungen.html'
 const info=`<details><summary>${tr("Quellen und Annahmen")}</summary>${tr("Stand 16.12.2026 · Verfahren ab 01.01.2027. Unabhängige Planungshilfe, keine Baufreigabe. Amtliche Vermessung Kanton Bern (MOPUBE), Kommunale Nutzungsplanung © Gemeinden des Kantons Bern (NUPLA).")}<p><a href="${aue}" target="_blank">${tr("AUE · Voraussetzungen ↗")}</a> · <a href="https://www.fws.ch/schalldaten-verzeichnis/" target="_blank">${tr("FWS ↗")}</a> · <a href="https://www.agi.dij.be.ch/de/start/kataster/oereb-kataster.html" target="_blank">${tr("ÖREB ↗")}</a></p></details>`
-const es=()=>`<label>${tr("Empfindlichkeitsstufe am Nachbarstandort")}<select data-field="p">${[45,50,55].map((p,i)=>`<option value="${p}" ${s.p==p?'selected':''}>${tr('ES')} ${['II','III','IV'][i]} · ${p} dB(A) ${lang==='fr'?'de nuit':'nachts'}</option>`).join('')}</select></label><small>${tr("ES II ist eine Annahme. III und IV mit Nutzungsplan und Baureglement belegen. ES I und Mischfälle fachlich klären.")}</small>`
-const manual=()=>input('l',tr("Schallleistung A2 in dB(A)"))+'<small>'+tr("Im FWS-Verzeichnis den Wert bei 2 °C und Teillast nach EN 14825 verwenden. Der Flüstermodus ist ein anderer Wert.")+'</small>'+es()
+const es=()=>`<label>${tr("Lärmempfindlichkeitsstufe am Immissionsort")}<select data-field="p">${[45,50,55].map((p,i)=>`<option value="${p}" ${s.p==p?'selected':''}>${tr('ES')} ${['II','III','IV'][i]} · ${p} dB(A) ${lang==='fr'?'de nuit':'nachts'}</option>`).join('')}</select></label><small>${tr("Standardmässig wird die Lärmempfindlichkeitsstufe ES II angewendet. Für ES III oder ES IV ist ein Nachweis erforderlich.")}</small>`
+const manual=()=>input('l',tr("Schallleistungspegel LWA2°C bei A2 (Teillast nach EN 14825) in dB(A)"))+'<small>'+tr("Im FWS-Verzeichnis den Wert bei 2 °C und Teillast nach EN 14825 verwenden. Der Flüstermodus ist ein anderer Wert.")+'</small>'+es()
 const paths=['M6 5H4V22H20V5H18M9 3H15V7H9ZM8 14L11 17L17 11','M2 6L8 3L16 6L22 3V19L16 22L8 19L2 22ZM8 3V19M16 6V22','M4 2H20V22H4ZM8 6H16V9H8ZM8 13H9M12 13H13M16 13H17M8 17H9M12 17H13M16 17H17']
 const icon=i=>`<svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[i]}"/></svg>`
-const cards=[['orientierung',tr("Brauche ich eine Baubewilligung?"),tr("Erfahren Sie, wann eine Meldung genügt und was Sie mit Ihrem Installationsbetrieb klären."),tr("Ablauf ansehen")],['plan',bi('Wie komme ich zu meiner Wärmepumpe?','Comment choisir ma pompe à chaleur ?'),bi('Prüfen Sie Standort und Schallradius. Den Wärmebedarf Ihres Hauses klären Sie mit dem Installationsbetrieb.','Vérifiez le site et le rayon acoustique. Demandez à votre installateur d’évaluer les besoins en chaleur.'),tr("Standort planen")],['rechner',tr("Wie gross ist der Schallradius?"),tr("Berechnen Sie den nötigen Abstand oder den maximalen Schallpegel ohne Adresse."),tr("Schallradius berechnen")]]
+const cards=[['orientierung',tr("Wie bereite ich die Meldung der Luftwärmepumpe vor?"),tr("Erfahren Sie, wie Sie die Meldung vorbereiten können und welche Voraussetzungen erfüllt werden müssen."),tr("Ablauf ansehen")],['plan',tr("Wie führe ich die Planung durch?"),tr("Finden Sie den geeigneten Standort der Luftwärmepumpe und prüfen Sie, ob der Schallradius eingehalten ist."),tr("Standort planen")],['rechner',tr("Wie gross ist der Schallradius?"),tr("Berechnen Sie mit dem Schallrechner den notwendigen Abstand zum nächsten Immissionsort (Fassade) oder den maximal zulässigen Schallleistungspegel für einen bekannten Abstand."),tr("Schallradius berechnen")]]
 $('footer.siteFooter').innerHTML=`<a class="footerCredit" href="https://novamenti.ai/" target="_blank" rel="noopener noreferrer">${bi('Entwickelt von','Développé par')} <img src="novamenti-wordmark.png" alt="NovaMenti" width="88" height="18"></a><div><a href="#quellen">${tr('Quellen und Hinweise')}</a><a href="#impressum">${bi('Impressum','Mentions légales')}</a></div>`
 function imprint(){
  main.innerHTML=`<article class="wrap paper legal">
@@ -29,13 +29,13 @@ function imprint(){
  <address>NovaMenti AI Product Lab<br>
  <a href="https://novamenti.ai/" target="_blank" rel="noopener noreferrer">novamenti.ai ↗</a> · <a href="https://novamenti.ai/#contact" target="_blank" rel="noopener noreferrer">${bi('Kontaktformular','Formulaire de contact')} ↗</a></address>
  <h2>${bi('Zum Wärmepumpenplaner','À propos du planificateur')}</h2>
- <p>${bi('Der Wärmepumpenplaner ist eine unabhängige Planungshilfe für den Kanton Bern. Die Vorprüfung ersetzt keinen Entscheid der zuständigen Behörde. Bei Fragen zum Verfahren wenden Sie sich an Ihre Gemeinde.','Ce planificateur est une aide indépendante pour le canton de Berne. La vérification préliminaire ne remplace pas une décision des autorités compétentes. Pour toute question sur la procédure, adressez-vous à votre commune.')}</p>
+ <p>${bi('Der Wärmepumpenplaner ist eine unabhängige Planungshilfe für den Kanton Bern. Die Checkliste ersetzt keinen Entscheid der zuständigen Behörde. Bei Fragen zum Verfahren wenden Sie sich an Ihre Gemeinde.','Ce planificateur est une aide indépendante pour le canton de Berne. La liste de contrôle ne remplace pas une décision des autorités compétentes. Pour toute question sur la procédure, adressez-vous à votre commune.')}</p>
  <h2>${bi('Daten und Privatsphäre','Données et confidentialité')}</h2>
  <p>${bi('Ihre Eingaben werden im Browser verarbeitet. Die App speichert Ihre Sprachwahl auf diesem Gerät. Wenn Sie eine Planung teilen, enthält der Link die Projektangaben und Antworten. Wer den Link oder das PDF mit diesem Link erhält, kann diese Angaben lesen und weitergeben.','Vos données sont traitées dans le navigateur. L’application mémorise votre langue sur cet appareil. Le lien de partage contient les données du projet et les réponses. Toute personne disposant du lien ou du PDF qui le contient peut les consulter et les transmettre.')}</p>
  <a href="#quellen">${tr('Quellen und Hinweise')} →</a></article>`
 }
 function home(){
- main.innerHTML=`<section class="hero"><img src="haus.svg" alt=""><div class="tag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22S4 14 4 9a8 8 0 1 1 16 0Q20 14 12 22Z"/><circle cx="12" cy="9" r="3"/></svg>${bi('Planungshilfe','Aide à la planification')}</div><h1>${lang==="fr"?"Planifiez votre":"Ihre Wärmepumpe"}<br>${tr("einfach planen")}</h1><p>${tr("Prüfen Sie die Voraussetzungen, wählen Sie den Standort und berechnen Sie den Schallradius. Am Schluss können Sie die vorbereiteten Unterlagen für Ihre Meldung als PDF herunterladen.")}</p></section>${s.started?'<div class="row">'+link(s.last||'plan',tr("Planung fortsetzen"))+btn('reset',tr("Zurücksetzen"))+'</div>':''}<div class="cards">${cards.map(([id,t,p,b],i)=>`<a class="card" href="#${id}"><span class="icon">${icon(i)}</span><h2>${t}</h2><p>${p}</p><b>${b}<svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></b></a>`).join('')}</div><small class="independent">${tr("ⓘ &nbsp; Unabhängige Planungshilfe für das Meldeverfahren ab 1. Januar 2027")}</small>`
+ main.innerHTML=`<section class="hero"><img src="haus.svg" alt=""><div class="tag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22S4 14 4 9a8 8 0 1 1 16 0Q20 14 12 22Z"/><circle cx="12" cy="9" r="3"/></svg>${bi('Planungshilfe','Aide à la planification')}</div><h1>${bi("Ihre Luftwärmepumpe einfach planen","Planifiez facilement votre pompe à chaleur à air")}</h1><p>${tr("Ab dem 1. Januar 2027 können im Kanton Bern aussen aufgestellte Luftwärmepumpen unter bestimmten Voraussetzungen ohne Baubewilligung installiert werden. In diesem Fall müssen Sie die Anlage spätestens 30 Arbeitstage vor Baubeginn über eBau melden.")}</p><p>${tr("Mit diesem Tool können Sie die Voraussetzungen prüfen, den optimalen Standort auswählen und den Schallradius berechnen. Anschliessend können Sie den Situationsplan erstellen und für die Meldung in eBau verwenden.")}</p></section>${s.started?'<div class="row">'+link(s.last||'plan',tr("Planung fortsetzen"))+btn('reset',tr("Zurücksetzen"))+'</div>':''}<div class="cards">${cards.map(([id,t,p,b],i)=>`<a class="card" href="#${id}"><span class="icon">${icon(i)}</span><h2>${t}</h2><p>${p}</p><b>${b}<svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></b></a>`).join('')}</div><small class="independent">${tr("ⓘ &nbsp; Unabhängige Planungshilfe für das Meldeverfahren ab 1. Januar 2027")}</small>`
 }
 const model=id=>models.find(m=>m.id===id),mr=m=>radius(num(m.dBA_A2),+s.p)
 const questions=[11,13,16,18,20,24,26,38,14,12,10].map(row)
@@ -45,8 +45,8 @@ const agreed=()=>s.a[8]==='Nein'&&s.a[11]==='Ja'
 const issue=j=>s.a[j]==='Nein'&&j!==8
 function nextSteps(failed){
  return `<section class="nextSteps"><h2>${bi('Wie weiter?','Et maintenant ?')}</h2>
- <ol><li>${failed?bi('Klären Sie mit der Bauverwaltung Ihrer Gemeinde, welche Unterlagen Sie für das Baugesuch benötigen.','Demandez au service des constructions de votre commune les pièces requises pour la demande de permis.'):bi('Klären Sie offene Punkte mit der Gemeinde und dem Installationsbetrieb.','Clarifiez les points en suspens avec la commune et votre installateur.')}</li>
- <li>${bi('Speichern Sie das PDF. Ergänzen Sie den Situationsplan, das Datenblatt und die verlangten Nachweise.','Enregistrez le PDF. Ajoutez le plan de situation, la fiche technique et les justificatifs requis.')}</li>
+ <ol><li>${failed?bi('Klären Sie mit der Bauverwaltung Ihrer Gemeinde, welche Unterlagen Sie für das Baugesuch benötigen.','Demandez au service des constructions de votre commune les pièces requises pour la demande de permis.'):tr("Klären Sie offene Punkte mit der Gemeinde und dem Fachunternehmen.")}</li>
+ <li>${tr("Falls erforderlich, ergänzen Sie den Situationsplan und die verlangten Nachweise.")}</li>
  ${failed?'<li>'+bi('Eröffnen Sie das Baugesuch in eBau und folgen Sie den dortigen Anweisungen.','Créez la demande de permis dans eBau et suivez les instructions du portail.')+'</li>':''}</ol>
  <a class="btn primary" href="https://www.portal.ebau.apps.be.ch/" target="_blank" rel="noopener noreferrer">${bi('eBau öffnen ↗','Ouvrir eBau ↗')}</a></section>`
 }
@@ -75,9 +75,18 @@ function prevention(){
 }
 function pumpFields(){
  const m=model(s.id)
- return `<h3>${row(22)}</h3><p class="lines">${row(23)}</p>`+(m?`<p>${esc(m.producer)} · ${pump()} · ${esc(s.l)} dB(A)</p>`:input('make',tr('Hersteller'),'',true)+input('type',tr('Modell/Typ'),'',true)+input('l',tr('Schallleistung A2 in dB(A)')))+btn('pickFromCheck',tr('Modell auswählen'))
+ return `<h3>${row(22)}</h3><p class="lines">${row(23)}</p>`+(m?`<p>${esc(m.producer)} · ${pump()} · ${esc(s.l)} dB(A)</p>`:input('make',tr('Hersteller'),'',true)+input('type',tr('Modell/Typ'),'',true)+input('l',tr("Schallleistungspegel LWA2°C bei A2 (Teillast nach EN 14825) in dB(A)")))+btn('pickFromCheck',tr('Modell auswählen'))
 }
-const topics=[tr("Gebäude"),tr("Volumen"),tr("Abstände"),tr("Schutz"),tr("FWS-Verzeichnis"),tr("Schallradius"),tr("Vorsorge"),tr("Brandschutz")],groups=[[10,0,9],[1],[8,2],[3],[4],[5],[6],[7]],tasks=[tr("Gemeinde nach Bauzone und Gebäudekategorie fragen. Andere Systeme separat klären."),tr("Gerätevolumen im Datenblatt prüfen."),tr("Gemeinde nach Grenz- und Strassenabständen fragen. Zustimmung ersetzt den Strassenabstand nicht."),tr("Schutzinventare mit der Gemeinde prüfen."),tr("Aktuellen Eintrag mit dem Installationsbetrieb abgleichen."),tr("Gemeinde nach Baulinien und Bebaubarkeit fragen."),tr("Angaben zu den Vorsorgemassnahmen vervollständigen."),tr("Datenblatt und Aufstellung mit der Brandschutzfachperson klären.")]
+const topics=[
+ tr("Gebäudekategorie II"),
+ tr("Maximales Volumen"),
+ tr("Grenz- bzw. Strassenabstände"),
+ tr("Schutzbestimmungen"),
+ tr("Wärmepumpe im Schall-Datenverzeichnis der FWS"),
+ tr("Schallradius"),
+ tr("Lärmschutzvorsorge"),
+ tr("Brandschutzvorschriften")
+],groups=[[10,0,9],[1],[8,2],[3],[4],[5],[6],[7]],tasks=[tr("Gemeinde nach Bauzone und Gebäudekategorie fragen. Andere Systeme separat klären."),tr("Gerätevolumen im Datenblatt prüfen."),tr("Die Gemeinde legt den kleinen Grenzabstand im Baureglement fest. Ab dem Fahrbahnrand gelten in der Regel 5 m bei Kantonsstrassen und 3,60 m bei Gemeindestrassen. Fragen Sie die Gemeinde nach abweichenden Vorschriften und Baulinien. Die Karte unterscheidet Strassen und Wege nicht."),tr("Schutzinventare mit der Gemeinde prüfen."),tr("Aktuellen Eintrag mit dem Installationsbetrieb abgleichen."),tr("Gemeinde nach Baulinien und Bebaubarkeit fragen."),tr("Angaben zu den Vorsorgemassnahmen vervollständigen."),tr("Datenblatt und Aufstellung mit der Brandschutzfachperson klären.")]
 function status(){
  const a=s.a.slice()
  if(a[5]!=='Nein'&&((s.p!=45&&!s.proof)||data?.missing||s.changed||!s.confirmed||!Number.isFinite(D())||!(R()>0)))a[5]='Unklar'
@@ -88,12 +97,10 @@ function status(){
  const result=assess(a,undefined,s.confirmed&&D()<R())
  return {title:tr(result.title),fail:result.fail.map(tr),failedQuestions:result.failedQuestions}
 }
-function measuredValue(key){
- const distance=view.distances?.[key]?.d
- return Number.isFinite(distance)?fmt(distance):'–'
-}
+function dimensions(){return `<div class="dimensions grid">${input('width',tr("Breite in m"))}${input('depth',tr("Tiefe in m"))}${input('angle',tr("Drehung ab Ost in °"),"0")}</div>`}
 function distances(plan=false){
- return `<div class="distances">${plan?'<h3>'+tr('Abstände')+'</h3>':''}<div class="grid">${input('boundary',tr('Grenzabstand in m'),measuredValue('boundary'))}${input('road',tr('Strassenabstand in m'),measuredValue('road'))}</div><small>${tr('Von der Gemeinde zu prüfen.')}</small></div>`
+ const measured=distancesFor(s,data,own)
+ return `<div class="distances">${plan?`<h3>${tr('Abstände')}</h3><details class="deviceSize"><summary>${bi('Gerätemasse und Ausrichtung','Dimensions et orientation')}</summary>${dimensions()}</details>`:''}<div class="grid setbackValues">${input('boundary',tr("Abstand zur nächsten Parzelle in m"),fmt(measured.boundary?.d))}${input('road',tr("Abstand zur nächsten Strasse in m"),fmt(measured.road?.d))}</div><small>${bi('Messen Sie ab der Gerätekante. Für Schätzungen auf der Karte geben Sie Breite, Tiefe und Ausrichtung an. Die Gemeinde prüft die Abstände.','Mesurez depuis le bord de l’appareil. Pour une estimation sur la carte, indiquez la largeur, la profondeur et l’orientation. La commune vérifie les distances.')}</small></div>`
 }
 function sheetFields(){
  const source=technical(model(s.id))
@@ -170,19 +177,19 @@ const pump=()=>esc(model(s.id)?.model||[s.make,s.type].filter(Boolean).join(' ')
 const level=()=>({45:'II',50:'III',55:'IV'}[s.p])
 const pencil=(id,name)=>`<button class="pen" data-act="${id}" aria-label="${name}" title="${name}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 16L16 4Q18 2 20 4T20 8L8 20L3 21Z M14 6L18 10"/></svg></button>`
 function steps(active){
- return '<div class="steps">'+['Adresse',tr("Standort & Modell"),tr("Vorprüfung"),tr("Unterlagen")].map((t,i)=>{
+ return '<div class="steps">'+['Adresse',tr("Standort & Modell"),tr("Checkliste"),tr("Unterlagen")].map((t,i)=>{
  const done=[s.center,s.confirmed&&s.pt,count()===8&&!topics.some((_,j)=>pending(j)),false][i]
  return `<button data-act="stage:${i}" class="${i===active?'current':done?'done':''}" ${i===active?'aria-current="step"':''}><span>${done&&i!==active?'✓':i+1}</span>${t}</button>`
  }).join('')+'</div>'
 }
 function orientation(){
- main.innerHTML=`<section class="paper guide"><div class="tag">${bi('Orientierung','Guide')}</div><h1>${tr("Brauche ich eine Baubewilligung?")}</h1>
- <p class="lead">${tr("Für eine Luftwärmepumpe im Freien kann ab 1. Januar 2027 eine Meldung genügen. Dafür müssen alle acht Voraussetzungen des Kantons erfüllt sein. Der Schall ist eine davon.")}</p>
+ main.innerHTML=`<section class="paper guide"><div class="tag">${bi('Orientierung','Guide')}</div><h1>${tr("Wie bereite ich die Meldung der Luftwärmepumpe vor?")}</h1>
+ <p class="lead">${tr("Für eine aussen aufgestellte Luftwärmepumpe genügt ab dem 1. Januar 2027 eine Meldung, wenn Sie alle acht Voraussetzungen des Kantons Bern erfüllen.")}</p>
  <h2>${tr("So gehen Sie vor")}</h2>
- <div class="guideRow"><span>1</span><div><h3>${tr("Sie wählen den Standort")}</h3><p>${tr("Geben Sie die Adresse ein und setzen Sie die Pumpe auf der Karte. Sie sehen, ob der Abstand zum nächsten Nachbarhaus für den Schallradius reicht.")}</p></div></div>
- <div class="guideRow"><span>2</span><div><h3>${tr("Sie klären die offenen Fragen gemeinsam")}</h3><p>${tr("Ihr Installationsbetrieb prüft Gerät, Schall und Brandschutz. Die Gemeinde hilft bei Bauzone, Abständen und Schutzvorschriften. Was Sie noch nicht wissen, lassen Sie offen.")}</p></div></div>
- <div class="guideRow"><span>3</span><div><h3>${tr("Sie nehmen die Unterlagen mit")}</h3><p>${tr("Das PDF enthält Ihre Angaben, offene Punkte und den Lageplan, sobald Sie einen Standort gesetzt haben. Die Gemeinde entscheidet über das Verfahren.")}</p></div></div>
- <div class="guideActions">${link('plan',s.center?tr("Zu meiner Karte →"):tr("Mit der Adresse starten →"),'primary')}${link('check',tr("Freiwillige Checkliste öffnen"),'plain')}</div>
+ <div class="guideRow"><span>1</span><div><h3>${tr("Sie wählen den Standort")}</h3><p>${tr("Geben Sie die Adresse ein und legen Sie den Standort der Luftwärmepumpe fest. Sie sehen, ob der Abstand zum nächsten Immissionsort ausreichend ist.")}</p></div></div>
+ <div class="guideRow"><span>2</span><div><h3>${tr("Sie klären die offenen Fragen")}</h3><p>${tr("Gemeinsam mit Ihrem Fachunternehmen klären Sie die Fragen in der Checkliste. Die Gemeinde erteilt Auskunft über die erforderlichen Grenz- und Strassenabstände sowie zu den Schutzbestimmungen.")}</p></div></div>
+ <div class="guideRow"><span>3</span><div><h3>${tr("Sie erstellen die Unterlagen für die Meldung")}</h3><p>${tr("Das PDF enthält den Situationsplan und alle Angaben, die Sie in der Checkliste erfasst haben.")}</p></div></div>
+ <div class="guideActions">${link('plan',tr("Zu meiner Planung →"),'primary')}${link('check',tr("Freiwillige Checkliste öffnen"),'plain')}</div>
  <small><a href="${aue}" target="_blank" rel="noopener">${tr("Alle acht Voraussetzungen beim Kanton Bern ↗")}</a></small></section>`
 }
 const toggle=(id,title,on)=>`<label class="toggle"><input type="checkbox" data-toggle="${id}" ${on?'checked':''}>${title}</label>`
@@ -190,7 +197,7 @@ const indoor=m=>/Innenaufstellung|\(Innen\)/i.test(m.model)
 const choose=m=>!m.dBA_A2?'<small>'+bi('A2-Wert fehlt','Valeur A2 manquante')+'</small>':indoor(m)?'<small>'+tr("Nur innen")+'</small>':s.id===m.id?'<span class="chosen">'+tr("✓ Im Plan")+'</span>':btn('model:'+m.id,tr("Auswählen"))
 function address(){
  main.innerHTML=steps(0)+`<section class="paper address"><div class="tag">${tr("Schritt 1 von 4")}</div><h1>${tr("Wo steht Ihr Haus?")}</h1><p>${tr("Wählen Sie eine Adresse. Im nächsten Schritt bestätigen Sie das Grundstück auf der Karte.")}</p>
- ${count()?'<p class="note">'+bi('Vorprüfung in diesem Tab.','Vérification dans cet onglet.')+' '+count()+' '+tr("von 8 Themen beantwortet.")+'</p>':''}
+ ${count()?'<p class="note">'+bi('Checkliste in diesem Tab.','Liste de contrôle dans cet onglet.')+' '+count()+' '+tr("von 8 Themen beantwortet.")+'</p>':''}
  <label>${tr("Adresse im Kanton Bern")}<input id="address" autocomplete="off" placeholder="${tr('Strasse, Hausnummer, Ort')}"></label><div id="suggest" aria-live="polite"></div>
 
  ${s.center?'<div class="row">'+btn('resume',''+tr("Zurück zu")+' '+esc(s.address),'primary')+'</div>':''}
@@ -240,11 +247,12 @@ function plan(){
  <div id="stats" aria-live="polite"></div>
  ${distances(true)}`}
  <div id="changeNote"></div><div id="layerNote" role="status"></div><div id="notice" role="status" class="error"></div><div id="missing"></div>
- ${s.confirmed?`<details class="help"><summary>${tr("Was muss die Gemeinde noch klären?")}</summary><p>${tr("Der Abstand zum nächsten Gebäude ist nur ein Teil der Prüfung. Fragen Sie die Gemeinde, wo auf leeren Grundstücken gebaut werden darf und welche Abstände zu Strassen und Grenzen gelten.")}</p>
+ ${s.confirmed?`<details class="help"><summary>${tr("Bei der Gemeinde abzuklären")}</summary><p>${tr("Der Abstand zum nächsten Gebäude ist nur ein Teil der Prüfung. Fragen Sie Ihre Gemeinde, welche Abstände zu Strassen und benachbarten Parzellen (kleiner Grenzabstand) gelten. Bei unbebauten Nachbarparzellen fragen Sie nach der geltenden Baulinie. Diese gilt in diesem Fall als Immissionsort.")}</p>
+ <p>${tasks[2]}</p>
  ${view.empty.length?''+tr("Grundstücke ohne erkanntes Gebäude in der Nähe:")+' '+[...new Set(view.empty.map(l=>esc(l.nummer)))].join(', ')+'. ':''}
  ${data.lines.length?''+tr("Violette Linien zeigen mögliche Baugrenzen.")+' ':''}${tr("Die Empfindlichkeitsstufe (ES) bestimmt den zulässigen Lärm. Prüfen Sie die Einstellung mit der Gemeinde.")}</details>
  <div class="next">${btn('next',count()===8?tr("Zu den Unterlagen →"):tr("Zur freiwilligen Checkliste →"),'primary wide')}${count()<8?link('unterlagen',tr("Direkt zu den Unterlagen"),'plain wide'):''}</div>`:''}</section>
- <div class="mapFrame"><div class="map"><canvas tabindex="0" aria-label="${tr('Standortkarte. Pfeiltasten verschieben die Pumpe.')}"></canvas><div class="layers">${s.confirmed?'<details class="layerMenu"><summary>'+tr("Kartenoptionen")+'</summary>'+toggle('boundary',bi('Grenzabstand','Distance à la limite'),view.boundary)+toggle('road',bi('Strasse / Weg','Route / chemin'),view.road)+toggle('area',tr("Flächensuche"),view.area)+toggle('shadow',bi('Schall-Abschirmung','Écran acoustique'),view.shadow)+'</details>':''}</div><div class="tools">${btn('plus','+')}${btn('minus','−')}${btn('center','◎')}</div>${northArrow()}
+ <div class="mapFrame"><div class="map"><canvas tabindex="0" aria-label="${tr('Standortkarte. Pfeiltasten verschieben die Pumpe.')}"></canvas><div class="layers">${s.confirmed?'<details class="layerMenu"><summary>'+tr("Kartenoptionen")+'</summary>'+toggle('boundary',bi('Abstand zur Parzellenlinie','Distance à la limite de parcelle'),view.boundary)+toggle('road',bi('Strasse / Weg','Route / chemin'),view.road)+toggle('area',tr("Flächensuche"),view.area)+toggle('shadow',bi('Schall-Abschirmung','Écran acoustique'),view.shadow)+'</details>':''}</div><div class="tools">${btn('plus','+')}${btn('minus','−')}${btn('center','◎')}</div>${northArrow()}
  ${s.confirmed?`<div class="mapTip" hidden>${bi('Verschieben Sie den Punkt, um weitere Standorte zu prüfen.','Déplacez le point pour vérifier d’autres sites.')}</div><div class="legend"></div>`:''}</div>
  <div class="mapCredit">${tr('AV Bern · Gemeinden BE · © swisstopo')}</div></div></div>`
  const c=$('canvas')
@@ -273,7 +281,7 @@ function refresh(){
  $('#missing').innerHTML=data.missing||!own||s.changed?'<div class="warn">'+tr("Kartendaten unvollständig oder geändert. Prüfen Sie die Adresse und die Grundstücksgrenzen.")+' <a href="#rechner">'+tr("Zum Rechner")+'</a></div>':''
  if(data.noLabels)$('#missing').insertAdjacentHTML('beforeend','<small>'+tr("Adressbeschriftung nicht verfügbar.")+'</small>')
  if(!s.confirmed){$('[data-act=confirm]').disabled=!own;paint();return}
- for(const el of document.querySelectorAll('.distances input'))el.placeholder=measuredValue(el.dataset.field)
+ for(const el of document.querySelectorAll('.setbackValues input'))el.placeholder=fmt(view.distances[el.dataset.field]?.d)
  const selected=hasPump(),initial=!s.pt&&!selected&&!view.siteFirst
  $('#planningChoice').hidden=!initial
  if(initial!==!!$("#planningChoice").childElementCount)$("#planningChoice").innerHTML=initial?planningChoice():""
@@ -291,7 +299,7 @@ function refresh(){
   s.pt?`<h2>${bi('Wärmepumpe für diesen Standort wählen','Choisir une pompe pour ce site')}</h2>
   <p>${canFilter?'<strong>'+matches+'</strong> ':bi('Der Schallabstand lässt sich hier nicht zuverlässig prüfen. ','La distance acoustique ne peut pas être vérifiée ici. ')}${bi('Verschieben Sie den Punkt, um einen anderen Standort zu prüfen.','Déplacez le point pour vérifier un autre site.')}</p>
   ${models.length?btn('siteModels',canFilter&&countFits?bi('Passende Wärmepumpe wählen','Choisir une pompe compatible'):bi('Alle Modelle anzeigen','Voir tous les modèles'),'primary wide'):''}
-  ${btn('editPump',bi('Schallwert selbst eingeben','Saisir la puissance acoustique'),'plain wide')}`:
+  ${btn('editPump',tr("Schallleistungspegel selbst eingeben"),'plain wide')}`:
   `<h2>${bi('Standort auf der Karte wählen','Choisir le site sur la carte')}</h2>
   ${selected?'<p><b>'+pump()+'</b></p>':''}
   <p>${selected&&view.area?bi('Tippen Sie auf eine grüne Fläche Ihres Grundstücks. Die Farben berücksichtigen nur den Schallabstand.','Touchez une zone verte de votre parcelle. Les couleurs indiquent uniquement la distance acoustique.'):bi('Tippen Sie auf eine freie Stelle Ihres Grundstücks. Die Karte zeigt Ihnen die Abstände.','Touchez un espace libre de votre parcelle. La carte vous indiquera les distances.')}</p>
@@ -305,12 +313,12 @@ function refresh(){
  const legend=$('.legend')
  legend.hidden=!s.pt&&!extra.length
  legend.innerHTML=(extra.length?`<div class="zoneKey">${extra.map(([color,name,cls])=>`<span class="${cls||''}"><i style="background:${color}"></i>${name}</span>`).join('')}</div>`:'')+(s.pt?'<div class="lineKey">'+[
-  ['#305ba1',bi('Nächste Fassade','Façade la plus proche')],
+  ['#305ba1',bi('Nächste Fassade (Immissionsort)','Façade la plus proche (lieu d’immissions)'),'facade'],
   done&&[d<r?'#bb3c35':'#096f60',tr('Schallradius'),'circle'],
-  view.boundary&&['#62389a',bi('Grenze','Limite')],
-  view.road&&['#995000',bi('Strasse/Weg','Route/chemin')]
+  view.boundary&&view.distances.boundary&&['#62389a',bi('Parzellenlinie','Limite de parcelle')],
+  view.road&&view.distances.road&&['#995000',bi('Strasse/Weg','Route/chemin')]
  ].filter(Boolean).map(([color,name,style])=>`<span><i class="${style||''}" style="color:${color}"></i>${name}</span>`).join('')+'</div>':'')
- $('#stats').innerHTML=!done?'':!Number.isFinite(d)?'<p class="warn">'+tr("Keine zuverlässige Entfernung im Kartenausschnitt.")+'</p>':`<div class="measurement ${ok?'':'short'}"><div class="soundTitle"><svg viewBox="0 0 24 24" width="20" height="20" role="img" aria-label="${ok?bi('Abstand ausreichend','Distance suffisante'):bi('Achtung','Attention')}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="${ok?'M7 12l3 3 7-7':'M12 7v6m0 4v.1'}"/></svg><b>${bi('Abstand für den Schallradius','Distance pour le rayon acoustique')}</b></div><div class="metrics"><div><small>${tr("Nächste Fassade")}</small><strong>${fmt(d)} m</strong></div><div><small>${ok?tr("Reserve"):tr("Es fehlen")}</small><strong>${fmt(Math.abs(d-r))} m</strong></div></div><small>${bi('Max. Schallleistung A2','Puissance acoustique A2 max.')} ${floor(limit(d,+s.p))} dB(A)</small>${Math.abs(d-r)<.3?'<br>'+tr("Grenzfall – Messung prüfen."):''}${!ok?'<strong class="soundError">'+bi('Abstand reicht nicht aus','Distance insuffisante')+'</strong>':''}</div>`
+ $('#stats').innerHTML=!done?'':!Number.isFinite(d)?'<p class="warn">'+tr("Keine zuverlässige Entfernung im Kartenausschnitt.")+'</p>':`<div class="measurement ${ok?'':'short'}"><div class="soundTitle"><svg viewBox="0 0 24 24" width="20" height="20" role="img" aria-label="${ok?bi('Abstand ausreichend','Distance suffisante'):bi('Achtung','Attention')}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="${ok?'M7 12l3 3 7-7':'M12 7v6m0 4v.1'}"/></svg><b>${bi('Abstand für den Schallradius','Distance pour le rayon acoustique')}</b></div><div class="metrics"><div><small>${tr("Nächster Immissionsort")}</small><strong>${fmt(d)} m</strong></div><div><small>${ok?tr("Reserve"):tr("Es fehlen")}</small><strong>${fmt(Math.abs(d-r))} m</strong></div></div><small>${tr("Maximaler Schallleistungspegel LWA2°C bei A2 (Teillast nach EN 14825) in dB(A)")} <b>${floor(limit(d,+s.p))}</b></small>${Math.abs(d-r)<.3?'<br>'+tr("Grenzfall – Messung prüfen."):''}${!ok?'<strong class="soundError">'+bi('Abstand reicht nicht aus','Distance insuffisante')+'</strong>':''}</div>`
  $('#models').innerHTML=done&&models.length?btn('catalog',Number.isFinite(d)?bi(countFits+' von '+models.length.toLocaleString('de-CH')+' Modellen passen zum Abstand →',countFits+' modèles compatibles sur '+models.length.toLocaleString('fr-CH')+' →'):tr("Wärmepumpe auswählen →"),'plain'):''
  $('#changeNote').innerHTML=changes()
  $('#layerNote').textContent=done&&view.shadow?tr("Grau zeigt den geometrischen Schatten. Der Schallradius bleibt gleich."):''
@@ -323,7 +331,7 @@ function place(pt){
  else if(valid(pt)){if(s.pt&&pt.some((v,i)=>v!==s.pt[i])){
  invalidate(2,5,6,7,8)
  s.road=s.boundary=''
- document.querySelectorAll('.distances input').forEach(el=>{el.value='';el.setCustomValidity('')})
+ document.querySelectorAll('.setbackValues input').forEach(el=>{el.value='';el.setCustomValidity('')})
  }
  s.pt=pt}
  else{
@@ -342,14 +350,14 @@ function check(){
   const label=permit?`<b>${topic}<small>${assessment.title}</small></b>`:topic
   return btn('step:'+j,`<span>${bubble}</span>${label}`,[i===j?'active':'',permit?'permitRequired':''].join(' ').trim())
  }).join('')
- main.innerHTML=(ready()?steps(2):'<div class="checkIntro"><a href="#orientierung">'+tr("← Ablauf")+'</a><a href="#plan">'+(s.center?tr("Zur Karte"):tr("Mit der Adresse starten"))+' →</a></div>')+`<div class="review"><aside class="paper"><div class="split"><h3>${tr("Vorprüfung")}</h3><b>${progress} / 8</b></div><progress max="8" value="${progress}"></progress><small class="openItems">${topics.filter((_,j)=>pending(j)).length} ${tr("Themen noch zu klären")}</small>
+ main.innerHTML=(ready()?steps(2):'<div class="checkIntro"><a href="#orientierung">'+tr("← Ablauf")+'</a><a href="#plan">'+(s.center?tr("Zur Karte"):tr("Mit der Adresse starten"))+' →</a></div>')+`<div class="review"><aside class="paper"><div class="split"><h3>${tr("Checkliste")}</h3><b>${progress} / 8</b></div><progress max="8" value="${progress}"></progress><small class="openItems">${topics.filter((_,j)=>pending(j)).length} ${tr("Themen noch zu klären")}</small>
  ${changes()}<div class="outline">${outline}</div></aside>
  <section class="paper sheet"><div class="tag">${tr("Thema")} ${i+1} ${tr("von 8 · freiwillig")}</div><h1>${topics[i]}</h1>
- <p>${i===0?tr("Sie müssen die Fachfragen nicht selbst beantworten. Lassen Sie Unbekanntes offen und nehmen Sie die Checkliste zum Installationsbetrieb mit."):tasks[i]}</p>
- ${i===5?'<div class="note">'+(ready()?tr("Gemessener Abstand")+' '+fmt(D())+' '+tr("m · Radius")+' '+fmt(R())+' '+tr("m. Baulinien separat prüfen."):tr("Sie können zuerst den Standort auf der Karte prüfen. Ihre Antworten bleiben erhalten."))+' <a href="#plan">'+tr("Zum Standort →")+'</a></div>':''}
+ <p>${i===0?tr("Klären Sie die Fragen der Checkliste mit Ihrem Fachunternehmen."):tasks[i]}</p>
+ ${i===5?'<div class="note">'+(ready()?tr("Gemessener Abstand zum nächsten Immissionsort")+' '+fmt(D())+' '+tr("m. Der Schallradius beträgt")+' '+fmt(R())+' '+tr("m. Baulinien separat prüfen."):tr("Sie können zuerst den Standort auf der Karte prüfen. Ihre Antworten bleiben erhalten."))+' <a href="#plan">'+tr("Zum Standort →")+'</a></div>':''}
  ${i===4?pumpFields()+'<p><a href="https://www.fws.ch/schalldaten-verzeichnis/" target="_blank">'+tr("FWS öffnen ↗")+'</a></p>':''}
  ${checked(i).map(j=>`<fieldset><legend>${questions[j]}</legend>${j===11?'<small>'+bi('Zustimmung schriftlich einholen und dem Dossier beilegen. Bis dahin «Unklar» wählen.','Obtenez l’accord écrit et joignez-le au dossier. En attendant, choisissez «À clarifier».')+'</small>':''}${[8,2,4].includes(j)?'<small>'+row(({8:15,2:17,4:21})[j])+'</small>':''}<div class="answers">${['Ja','Nein','Unklar'].map(t=>btn('answer:'+j+':'+t,tr(t),s.a[j]===t?'selected':'')).join('')}</div></fieldset>`).join('')}
- ${i===2?distances():i===7?sheetFields():i===6?prevention()+sheetFields():''}
+ ${i===2?distances():i===7?sheetFields():i===6?prevention():''}
  ${i===5&&s.autoSound?'<small>'+bi('Automatisch anhand der verfügbaren Geometrien geprüft. Bitte vor Ort bestätigen.','Vérification automatique selon les géométries disponibles. À confirmer sur place.')+'</small>':''}
  ${i===7?'<small>'+bi('Kältemittel, Sicherheitsklasse und Füllmenge stehen im Gerätedatenblatt. Das FWS-Schallverzeichnis enthält diese Werte nicht.','Consultez la fiche technique pour le fluide, la classe et la charge. Ces valeurs ne figurent pas dans le répertoire acoustique du GSP.')+'</small>':''}
  <div id="feedback" role="status" aria-live="polite"></div>
@@ -368,7 +376,7 @@ function feedback(){
  <h3>${a.title}</h3>
  <div>${tr('Grund:')} ${a.fail.map(esc).join(', ')}</div>
  <p>${bi('Nach Ihren Angaben reicht eine Meldung nicht aus. Klären Sie mit der Gemeinde, welche Nachweise Sie für das Baugesuch in eBau benötigen.','Selon vos réponses, une annonce ne suffit pas. Demandez à votre commune quels justificatifs joindre à votre demande de permis dans eBau.')}</p>
- <p>${bi('Sie können die Vorprüfung fortsetzen oder direkt zu den Unterlagen wechseln. Ihre bisherigen Antworten bleiben erhalten.','Vous pouvez poursuivre la vérification ou accéder directement aux documents. Vos réponses sont conservées.')}</p>
+ <p>${bi('Sie können die Checkliste fortsetzen oder direkt zu den Unterlagen wechseln. Ihre bisherigen Antworten bleiben erhalten.','Vous pouvez poursuivre la liste de contrôle ou accéder directement aux documents. Vos réponses sont conservées.')}</p>
  ${link('unterlagen',bi('Zu den Unterlagen →','Accéder aux documents →'))}
  </div>`
 }
@@ -382,7 +390,7 @@ function snapshot(){
   parcel:own?.nummer,point:s.pt?.map(n=>n.toFixed(3)).join(' / '),
   boundary:manual('boundary')?s.boundary:val(d.boundary?.d),road:manual('road')?s.road:val(d.road?.d),
   origin:['boundary','road'].map(k=>manual(k)?bi('Eingabe','Saisie'):d[k]?bi('Karte','Carte'):'–').join(' / '),
-  basis:num(s.width)>0&&num(s.depth)>0?bi('Geräterand','Bord de l’appareil'):bi('Pumpenmitte','Centre de la pompe'),
+  basis:bi('Gerätekante','Bord de l’appareil'),
   date:new Date().toLocaleDateString('de-CH'),facade:val(D()),radius:hasPump()?val(R()):'',fws:device?.asof||(device?'16.12.2026':'')
  })
 }
@@ -396,26 +404,26 @@ function sharing(){
 function report(){
  const a=status(),has=ready(),started=s.a.some(Boolean)
  const rejected=groups.findIndex((_,i)=>checked(i).some(issue))
- main.innerHTML=(ready()?steps(3):'')+`<section class="paper report"><div class="tag">${ready()?tr("Schritt 4 von 4"):tr("Vorprüfung")} ${tr("· Entwurf")}</div><div class="split reportHead"><h1>${tr("Ihre Unterlagen")}</h1><div class="row">${btn('share',bi('Teilen','Partager'))}${btn('document',tr("PDF-Vorschau"),'primary')}</div></div>
- <div class="${rejected>=0?'warn':'note'}"><h3>${started||a.fail.length?a.title:tr("Vorprüfung noch nicht ausgefüllt")}</h3>
- ${rejected>=0?`${tr('Grund:')} ${a.fail.join(', ')}<p>${tr('Reichen Sie ein Baugesuch ein. Die Gemeinde hilft Ihnen bei den nächsten Schritten.')}</p>${btn('step:'+rejected,tr('Antwort ändern'))}`:a.fail.length?tr("Grund:")+' '+a.fail.join(', ')+tr(". Besprechen Sie das Baugesuch mit der Gemeinde.")+'':!has?bi('Standort für einen massstäblichen Plan ergänzen.','Ajoutez le site pour obtenir un plan à l’échelle.'):tr("Besprechen Sie offene Punkte mit Ihrer Gemeinde und dem Installationsbetrieb.")}</div>
+ main.innerHTML=(ready()?steps(3):'')+`<section class="paper report"><div class="tag">${ready()?tr("Schritt 4 von 4"):tr("Checkliste")} ${tr("· Entwurf")}</div><div class="split reportHead"><h1>${tr("Ihre Unterlagen")}</h1><div class="row">${btn('share',bi('Teilen','Partager'))}${btn('document',tr("PDF-Vorschau"),'primary')}</div></div>
+ <div class="${rejected>=0?'warn':'note'}"><h3>${started||a.fail.length?a.title:tr("Checkliste noch nicht ausgefüllt")}</h3>
+ ${rejected>=0?`${tr('Grund:')} ${a.fail.join(', ')}<p>${tr('Reichen Sie ein Baugesuch ein. Die Gemeinde hilft Ihnen bei den nächsten Schritten.')}</p>${btn('step:'+rejected,tr('Antwort ändern'))}`:a.fail.length?tr("Grund:")+' '+a.fail.join(', ')+tr(". Besprechen Sie das Baugesuch mit der Gemeinde.")+'':!has?bi('Standort für einen massstäblichen Plan ergänzen.','Ajoutez le site pour obtenir un plan à l’échelle.'):tr("Besprechen Sie offene Punkte mit Ihrer Gemeinde und dem Fachunternehmen.")}</div>
  ${changes()}${nextSteps(a.fail.length>0)}
  ${agreed()?'<p class="note">'+bi('Schriftliche Zustimmung der Nachbarschaft dem Dossier beilegen.','Joignez l’accord écrit des voisins au dossier.')+'</p>':''}
  <div class="split"><h2>${tr("Standort und Wärmepumpe")}</h2>${link('plan',has?tr("Bearbeiten"):tr("Standort ergänzen →"),has?'plain':'primary')}</div>
  <p>${has?esc(s.address)+' '+tr("· Parzelle")+' '+own.nummer+'<br>'+pump()+' · '+esc(s.l)+' dB(A) · '+tr('ES')+' '+level()+'<br>'+tr("Schallradius")+' '+fmt(R())+' '+tr("m · Abstand zur Fassade")+' '+fmt(D())+' m':tr("Noch kein Lageplan vorhanden.")}</p>
  ${has?btn('details',tr("Gerätemasse und Nachweise ergänzen"),'soft'):''}
  <h3>${row(45)}</h3><ul><li>${row(46)}</li><li>${row(47)}</li></ul>
- <hr><div class="split"><h2>${tr("Vorprüfung")}</h2><b>${count()} ${bi('von 8 bearbeitet','sur 8 traités')+' · '+topics.filter((_,i)=>pending(i)).length+' '+bi('offen','à clarifier')}</b></div>
+ <hr><div class="split"><h2>${tr("Checkliste")}</h2><b>${count()} ${bi('von 8 bearbeitet','sur 8 traités')+' · '+topics.filter((_,i)=>pending(i)).length+' '+bi('offen','à clarifier')}</b></div>
  ${topics.map((t,i)=>`<div class="reportLine"><div><b>${i+1}. ${t}</b>${checked(i).map(j=>'<div class="answerLine"><span>'+questions[j]+'</span><strong>'+tr(s.a[j]||'Offen')+'</strong></div>').join('')}${i===6?selections(s).map(v=>'<p>'+esc(v)+'</p>').join(''):''}${pending(i)?'<small>'+tr("Zu klären ·")+' '+tasks[i]+'</small>':''}</div>${pencil('step:'+i,lang==='fr'?'Modifier '+t:t+' bearbeiten')}</div>`).join('')}
  <p><small>${bi('Das PDF enthält einen Link zur geteilten Planung. Teilen Sie es nur mit berechtigten Personen.','Le PDF contient un lien avec les données du projet. Réservez-le aux personnes autorisées.')}</small></p>
- <div class="row">${btn('document',tr("PDF-Vorschau"),'primary')}${link('check',tr("Vorprüfung bearbeiten"))}</div><small>${tr("Keine automatische Einreichung bei eBau. Die Gemeinde entscheidet über das Verfahren.")}</small>${info}</section>`
+ <div class="row">${btn('document',tr("PDF-Vorschau"),'primary')}${link('check',tr("Checkliste bearbeiten"))}</div><small>${tr("Keine automatische Einreichung bei eBau. Die Gemeinde entscheidet über das Verfahren.")}</small>${info}</section>`
 }
 function pending(i){
  return checked(i).some(j=>s.a[j]!=='Ja'&&!(j===8&&agreed()))||[false,false,false,false,!(num(s.l)>0)||(!model(s.id)&&(!s.make?.trim()||!s.type?.trim())),!ready()||!Number.isFinite(D())||D()<R()||data?.missing||s.changed||s.p!=45&&!s.proof,missingMeasures(s).length>0,!s.cool||!s.class||!(num(s.kg)>0)][i]
 }
 function modal(title,body,wide=false){
  dialog.className=wide?'large':''
- dialog.innerHTML=`<div class="split"><h2>${title}</h2><button aria-label="Schliessen" data-act="close" class="plain close">×</button></div>${body}<div id="error" role="alert" class="error"></div>`
+ dialog.innerHTML=`<div class="split"><h2>${title}</h2><button aria-label="${bi('Schliessen','Fermer')}" data-act="close" class="plain close">×</button></div>${body}<div id="error" role="alert" class="error"></div>`
  if(!dialog.open)dialog.showModal()
  dialog.scrollTop=0
 }
@@ -423,8 +431,8 @@ function withState(state,fn){const original=s;try{s=state;return fn()}finally{s=
 function editor(details=false){
  draft={...s};mode='edit'
  modal(details?tr("Gerät und Nachweise"):tr("Ihre Wärmepumpe"),`
- ${details?'':`<div class="split device"><b>${pump()}</b>${models.length?btn('catalog',tr("Modell auswählen")):'<a target="_blank" rel="noopener" href="https://www.fws.ch/schalldaten-verzeichnis/">'+tr("FWS-Verzeichnis ↗")+'</a>'}</div>${manual()}`}
- ${details?`<div class="grid">${input('width',tr("Breite in m"))}${input('depth',tr("Tiefe in m"))}${input('angle',tr("Drehung ab Ost in °"))}</div>${distances()}${input('proof',tr("Nachweis der Empfindlichkeitsstufe"),'',true)}${equipment()}`:''}
+ ${details?'':`<div class="split device"><b>${s.id?pump():tr("Schallleistungspegel selber auswählen")}</b>${models.length?btn('catalog',tr("Modell auswählen")):'<a target="_blank" rel="noopener" href="https://www.fws.ch/schalldaten-verzeichnis/">'+tr("FWS-Verzeichnis ↗")+'</a>'}</div>${manual()}`}
+ ${details?`${dimensions()}${distances()}${input('proof',tr("Nachweis der Empfindlichkeitsstufe"),'',true)}${equipment()}`:''}
  <div class="row">${btn('close',tr("Abbrechen"))}${btn('apply',tr("Speichern"),'primary')}</div>`)
 }
 const power=(m,k)=>Number.isFinite(num(m[k]))?fmt(num(m[k]))+' kW':tr("Unbekannt")
@@ -437,14 +445,14 @@ function catalog(){
  mode='catalog'
  const body=`<p>${tr("„Auswählen“ übernimmt ein Modell in Ihren Plan. Für den Vergleich markieren Sie zwei bis vier Geräte links.")}</p>
  <div class="searchRow">${input('q',tr("Hersteller oder Modell"),tr("Modell suchen …"),true)}</div>
- <details id="filters"><summary>${tr("Weitere Filter")}</summary><div class="grid">${input('kw','Min. kW A−7/W35')}${input('a2',tr("Min. kW A2-Teillast"))}${input('db','Max. A2 dB(A)')}${input('max',tr("Max. Radius in m"))}</div><label>${tr("Aufsteigend sortieren")}<select data-field="sort">${Object.entries({dBA_A2:tr("Schallleistung"),kW_A2:tr("A2-Teillast"),kW_max_Aminus7_W35:'Maximum A−7/W35'}).map(([k,t])=>`<option value="${k}" ${s.sort===k?'selected':''}>${t}</option>`).join('')}</select></label>${btn('clearFilters',tr("Filter löschen"),'plain')}</details>
+ <details id="filters"><summary>${tr("Weitere Filter")}</summary><div class="grid">${input('kw',tr("Maximale Heizleistung A−7/W35 (min. kW)"))}${input('a2',tr("Heizleistung bei A2 (Teillast nach EN 14825, min. kW)"))}${input('db',tr("Schallleistungspegel LWA2°C bei A2 (Teillast nach EN 14825, max. dB(A))"))}${input('max',tr("Max. Radius in m"))}</div><label>${tr("Aufsteigend sortieren")}<select data-field="sort">${Object.entries({dBA_A2:tr("Schallleistung"),kW_A2:tr("A2-Teillast"),kW_max_Aminus7_W35:'Maximum A−7/W35'}).map(([k,t])=>`<option value="${k}" ${s.sort===k?'selected':''}>${t}</option>`).join('')}</select></label>${btn('clearFilters',tr("Filter löschen"),'plain')}</details>
  <div id="bar"></div><div id="list"></div><small><a href="https://www.fws.ch/schalldaten-verzeichnis/" target="_blank" rel="noopener">${tr("FWS-Schalldatenverzeichnis ↗")}</a> ${esc(catalogInfo)}</small>`
  if(route==='katalog')dialog.close();if(route==='katalog')main.innerHTML='<section class="paper catalog"><h1>'+tr("Wärmepumpen auswählen")+'</h1>'+body+'</section>'
  else {
  const matching=fitOnly&&Number.isFinite(D())
  const title=matching?bi('Folgende Wärmepumpen passen zu diesem Standort','Pompes à chaleur compatibles avec ce site'):tr('Wärmepumpen auswählen')
- const hint=matching?bi('Gefiltert nach Schallabstand. Die Heizleistung ist separat zu prüfen.','Sélection selon la distance acoustique. Vérifiez séparément la puissance de chauffage.'):s.pt&&!hasPump()?bi('Keine sichere Abstandsmessung möglich. Alle Modelle werden angezeigt.','Distance incertaine. Tous les modèles sont affichés.'):''
- const manual=hasPump()?'':btn('editPump',bi('Schallwert selbst eingeben','Saisir la puissance acoustique'),'plain')
+ const hint=matching?tr("Gefiltert nach Schallleistungspegel."):s.pt&&!hasPump()?bi('Keine sichere Abstandsmessung möglich. Alle Modelle werden angezeigt.','Distance incertaine. Tous les modèles sont affichés.'):''
+ const manual=hasPump()?'':btn('editPump',tr("Schallleistungspegel selbst eingeben"),'plain')
  modal(title,(hint?'<p>'+hint+'</p>':'')+manual+body,true)
  }
  if(s.kw||s.a2||s.db||s.max)$('#filters').open=true
@@ -482,7 +490,7 @@ const formula=`<details class="formula"><summary>${bi('Wie wird der Schallradius
 <p>${bi('Bereits enthalten','Déjà inclus')} · K1 ${bi('Nacht','nuit')} +10 dB · K2 ${bi('Tongehalt','tonalité')} +2 dB · K3 ${bi('Impulshaltigkeit','impulsivité')} 0 dB · Dc ${bi('Richtwirkung','directivité')} +9 dB</p>
 <a href="https://www.weu.be.ch/content/dam/weu/dokumente/aue/de/energievorschriften-bauen/AUE%20Merkblatt%20Schallradius%20bestimmen.pdf" target="_blank" rel="noopener">${bi('Merkblatt Schallradius (PDF)','Fiche sur le rayon acoustique (PDF, allemand)')} ↗</a></details>`
 function calculator(){
- main.innerHTML=`<div class="wrap panel"><h2>${tr("Schallradius berechnen")}</h2><p>${bi('Geben Sie den A2-Wert ein oder berechnen Sie den maximalen Pegel aus dem Abstand.','Saisissez la valeur A2 ou calculez le niveau maximal à partir de la distance.')}</p><div class="row">${btn('forward',tr("Pegel → Radius"),!s.reverse?'selected':'')}${btn('reverse',tr("Radius → Pegel"),s.reverse?'selected':'')}</div>${s.reverse?input('d',tr("Verfügbare Distanz in m"))+es():manual()}<div id="result" aria-live="polite"></div><div class="row">${btn('use',tr("Im Planer verwenden"),'primary')}${models.length?link('katalog',tr("Zum Katalog")):''}</div>${formula}${info}</div>`;calc()
+ main.innerHTML=`<div class="wrap panel"><h2>${tr("Schallradius berechnen")}</h2><p>${tr("Geben Sie den Schallleistungspegel ein oder berechnen Sie den maximal möglichen Schallleistungspegel aus dem notwendigen Abstand zum nächsten Immissionsort (Fassade).")}</p><div class="row">${btn('forward',tr("Pegel → Radius"),!s.reverse?'selected':'')}${btn('reverse',tr("Radius → Pegel"),s.reverse?'selected':'')}</div>${s.reverse?input('d',tr("Verfügbare Distanz in m"))+es():manual()}<div id="result" aria-live="polite"></div><div class="row">${btn('use',tr("Im Planer verwenden"),'primary')}${models.length?link('katalog',tr("Zum Katalog")):''}</div>${formula}${info}</div>`;calc()
 }
 function calc(){
  let n=s.reverse?num(s.d):num(s.l),value=s.reverse?limit(n,+s.p):R()
@@ -553,7 +561,21 @@ document.oninput=e=>{
  if(invalid)e.target.reportValidity()
  if(!dialog.open)invalidate(k==='road'?2:8)
  }
- if(dialog.open&&mode==='edit'){draft[k]=e.target.value;if(k==='l')draft.id=null;return}
+ const sizeField=['width','depth','angle'].includes(k)
+ if(dialog.open&&mode==='edit'){
+  draft[k]=e.target.value
+  if(k==='l')draft.id=null
+  if(sizeField){
+   const values=distancesFor(draft,data,own)
+   for(const el of dialog.querySelectorAll('.setbackValues input'))el.placeholder=fmt(values[el.dataset.field]?.d)
+  }
+  return
+ }
+ if(sizeField&&route==='plan'){
+  s[k]=e.target.value
+  invalidate(8,2)
+  save();refresh();return
+ }
  if(route==='rechner'){quick[k]=e.target.value;withState(quick,calc);return}
  if(route==='check'&&['make','type','l'].includes(k))invalidate(4,5)
  if(['kg','cool','class'].includes(k)&&s.a[7]==='Ja'){invalidate(7);document.querySelector('[data-act="answer:7:Ja"]')?.classList.remove('selected')}
@@ -574,10 +596,6 @@ function changePump(id,l,p){
  if(+s.p!==+p){invalidate(5);s.proof=''}
  Object.assign(s,{id,l,p,manualA2:!id})
  if(s.confirmed&&!s.pt)view.area=true
- if(changedDevice&&technical(model(id))){
-  const {cool,kg,class:group}=technical(model(id))
-  Object.assign(s,{cool,kg,class:group})
- }
  if(model(id)){s.a[4]='Ja';s.recheck=s.recheck?.filter(j=>j!==4)}
  if(data&&s.pt)update()
  save()
@@ -609,12 +627,13 @@ document.onclick=async e=>{
  }
  if(a==='editPump'||a==='details')return editor(a==='details')
  if(a==='apply'){
- for(const el of dialog.querySelectorAll('.distances input'))if(!el.reportValidity())return
+ for(const el of dialog.querySelectorAll('.setbackValues input'))if(!el.reportValidity())return
  
  if(!(num(draft.l)>0)||!Number.isFinite(radius(num(draft.l),+draft.p))){$('#error').textContent=tr("Bitte einen gültigen A2-Wert eingeben.");return}
  if(route==='plan')changePump(draft.id,draft.l,draft.p)
  else {
  if(['kg','cool','class'].some(k=>draft[k]!==s[k]))invalidate(7)
+ if(['width','depth','angle'].some(k=>draft[k]!==s[k]))invalidate(8,2)
  if(draft.road!==s.road)invalidate(2)
  if(draft.boundary!==s.boundary)invalidate(8)
  Object.assign(s,draft)

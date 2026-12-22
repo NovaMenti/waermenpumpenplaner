@@ -34,7 +34,7 @@ export function reviewPage(main,hash,questions,topics,groups,esc){
   return
  }
  const item=(name,v)=>`<div class="answerLine"><span>${esc(name)}</span><strong>${esc(v||tr('Offen'))}</strong></div>`
- const labels=[tr('Adresse'),tr('Parzelle'),tr('Hersteller'),tr('Modell'),tr('Schallleistung A2 in dB(A)'),bi('Planungswert nachts (dB)','Valeur de nuit (dB)'),tr('Nachweis der Empfindlichkeitsstufe'),tr('Breite in m'),tr('Tiefe in m'),tr('Drehung ab Ost in °'),tr('Grenzabstand in m'),tr('Strassenabstand in m'),tr('Kältemittel'),tr('Sicherheitsklasse'),tr('Füllmenge in kg'),bi('Geodaten','Géodonnées'),'LV95',tr('Abstand zur nächsten Fassade')+' (m)',tr('Schallradius')+' (m)',bi('Stand','État'),tr('FWS-Verzeichnis'),bi('Abstände · Eingabe / Karte','Distances · saisie / carte'),bi('Messbezug','Référence de mesure')]
+ const labels=[tr('Adresse'),tr('Parzelle'),tr('Hersteller'),tr('Modell'),tr('Schallleistungspegel LWA2°C bei A2 (Teillast nach EN 14825) in dB(A)'),bi('Planungswert nachts (dB)','Valeur de nuit (dB)'),tr('Nachweis der Empfindlichkeitsstufe'),tr('Breite in m'),tr('Tiefe in m'),tr('Drehung ab Ost in °'),tr('Abstand zur nächsten Parzelle in m'),tr('Abstand zur nächsten Strasse in m'),tr('Kältemittel'),tr('Sicherheitsklasse'),tr('Füllmenge in kg'),bi('Geodaten','Géodonnées'),'LV95',tr('Abstand zur nächsten Fassade')+' (m)',tr('Schallradius')+' (m)',bi('Stand','État'),tr('FWS-Verzeichnis'),bi('Abstände · Eingabe / Karte','Distances · saisie / carte'),bi('Messbezug','Référence de mesure')]
  main.innerHTML=`<section class="paper report reviewSnapshot"><h1>${bi('Geteilte Planung','Planification partagée')}</h1>
  ${data.point?'<div class="mapPreview" role="status">'+tr('Kartendaten werden geladen …')+'</div>':''}
  <div class="sharedActions">
@@ -100,8 +100,8 @@ async function showMap(root,shared){
  const view={span:Math.min(geo.extent*2,reach*2.9),c:pt,boundary:true,road:true,distances}
  const key=[
   radius>0&&[hits[0]?.d<radius?'#bb3c35':'#096f60',tr('Schallradius'),'circle'],
-  hits.length&&['#305ba1',tr('Nächste Fassade')],
-  distances.boundary&&['#62389a',bi('Grenze','Limite')],
+  hits.length&&['#305ba1',bi('Nächste Fassade (Immissionsort)','Façade la plus proche (lieu d’immissions)'),'facade'],
+  distances.boundary&&['#62389a',bi('Parzellenlinie','Limite de parcelle')],
   distances.road&&['#995000',bi('Strasse/Weg','Route/chemin')]
  ].filter(Boolean)
  root.innerHTML=`<div class="map reviewMap">
