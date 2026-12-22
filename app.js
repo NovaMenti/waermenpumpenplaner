@@ -1,10 +1,10 @@
 import {technical} from './technical.js'
 import {reviewLink,reviewPage} from './review.js'
-import {roadbeds,distancesFor} from "./distances.js"
+import {roadbeds,distancesFor,mapDistances} from "./distances.js"
 import {lang,setLanguage,tr,row,measures,selections,missingMeasures} from './locale.js'
 import {num,radius,limit,inside,near,assess} from './domain.js'
 import {parcelData,coverage,labels,measure,neighbours} from './data.js'
-import {draw,northArrow} from './map.js'
+import {draw,northArrow,lineLegend} from './map.js'
 import {pdf} from './pdf.js'
 const $=q=>document.querySelector(q),main=$('main'),dialog=$('dialog')
 const fresh=()=>({p:45,l:'50',d:'10',a:[],center:null,address:'',lot:null,pt:null,sort:'dBA_A2',compare:[]})
@@ -98,9 +98,10 @@ function status(){
  return {title:tr(result.title),fail:result.fail.map(tr),failedQuestions:result.failedQuestions}
 }
 function dimensions(){return `<div class="dimensions grid">${input('width',tr("Breite in m"))}${input('depth',tr("Tiefe in m"))}${input('angle',tr("Drehung ab Ost in °"),"0")}</div>`}
+const distanceHint=hit=>(hit?.provisional?'≈ ':'')+fmt(hit?.d)
 function distances(plan=false){
- const measured=distancesFor(s,data,own)
- return `<div class="distances">${plan?`<h3>${tr('Abstände')}</h3><details class="deviceSize"><summary>${bi('Gerätemasse und Ausrichtung','Dimensions et orientation')}</summary>${dimensions()}</details>`:''}<div class="grid setbackValues">${input('boundary',tr("Abstand zur nächsten Parzelle in m"),fmt(measured.boundary?.d))}${input('road',tr("Abstand zur nächsten Strasse in m"),fmt(measured.road?.d))}</div><small>${bi('Messen Sie ab der Gerätekante. Für Schätzungen auf der Karte geben Sie Breite, Tiefe und Ausrichtung an. Die Gemeinde prüft die Abstände.','Mesurez depuis le bord de l’appareil. Pour une estimation sur la carte, indiquez la largeur, la profondeur et l’orientation. La commune vérifie les distances.')}</small></div>`
+ const measured=mapDistances(s,data,own)
+ return `<div class="distances">${plan?`<h3>${tr('Abstände')}</h3><details class="deviceSize"><summary>${bi('Gerätemasse und Ausrichtung','Dimensions et orientation')}</summary>${dimensions()}</details>`:''}<div class="grid setbackValues">${input('boundary',tr("Abstand zur nächsten Parzelle in m"),distanceHint(measured.boundary))}${input('road',tr("Abstand zur nächsten Strasse in m"),distanceHint(measured.road))}</div><small>${bi('≈ bedeutet Schätzung ab Pumpenmitte. Für das PDF geben Sie die Gerätemasse und Ausrichtung ein oder messen Sie ab der Gerätekante. Die Gemeinde prüft die Abstände.','≈ indique une estimation depuis le centre de la pompe. Pour le PDF, indiquez les dimensions et l’orientation de l’appareil ou mesurez depuis le bord de l’appareil. La commune vérifie les distances.')}</small></div>`
 }
 function sheetFields(){
  const source=technical(model(s.id))
@@ -125,7 +126,7 @@ async function init(){
 }
 function valid(pt){return own&&data.lot(pt)?.id===own.id&&!data.houses.some(h=>inside(pt,h.rings))&&coverage(data,pt)>=0}
 function update(){
- view.distances=distancesFor(s,data,own)
+ view.distances=mapDistances(s,data,own)
  hits=s.pt&&own?measure(data,own,s.pt):[];if(s.pt&&D()>coverage(data,s.pt))hits=[]
  const canCheck=s.pt&&(model(s.id)||s.manualA2)&&!data.missing&&!s.changed&&Number.isFinite(D())&&R()>0&&D()>R()&&(s.p==45||s.proof)&&!view.empty.some(l=>near(s.pt,l.rings).d<=R())&&!data.lines.some(l=>near(s.pt,l.rings).d<=R())
  if(s.autoSound&&!canCheck){s.a[5]='Unklar';s.autoSound=false}
@@ -281,7 +282,7 @@ function refresh(){
  $('#missing').innerHTML=data.missing||!own||s.changed?'<div class="warn">'+tr("Kartendaten unvollständig oder geändert. Prüfen Sie die Adresse und die Grundstücksgrenzen.")+' <a href="#rechner">'+tr("Zum Rechner")+'</a></div>':''
  if(data.noLabels)$('#missing').insertAdjacentHTML('beforeend','<small>'+tr("Adressbeschriftung nicht verfügbar.")+'</small>')
  if(!s.confirmed){$('[data-act=confirm]').disabled=!own;paint();return}
- for(const el of document.querySelectorAll('.setbackValues input'))el.placeholder=fmt(view.distances[el.dataset.field]?.d)
+ for(const el of document.querySelectorAll('.setbackValues input'))el.placeholder=distanceHint(view.distances[el.dataset.field])
  const selected=hasPump(),initial=!s.pt&&!selected&&!view.siteFirst
  $('#planningChoice').hidden=!initial
  if(initial!==!!$("#planningChoice").childElementCount)$("#planningChoice").innerHTML=initial?planningChoice():""
@@ -312,12 +313,7 @@ function refresh(){
  if(done&&view.shadow)extra.push(['#526276',bi('Schallschatten','Ombre acoustique')])
  const legend=$('.legend')
  legend.hidden=!s.pt&&!extra.length
- legend.innerHTML=(extra.length?`<div class="zoneKey">${extra.map(([color,name,cls])=>`<span class="${cls||''}"><i style="background:${color}"></i>${name}</span>`).join('')}</div>`:'')+(s.pt?'<div class="lineKey">'+[
-  ['#305ba1',bi('Nächste Fassade (Immissionsort)','Façade la plus proche (lieu d’immissions)'),'facade'],
-  done&&[d<r?'#bb3c35':'#096f60',tr('Schallradius'),'circle'],
-  view.boundary&&view.distances.boundary&&['#62389a',bi('Parzellenlinie','Limite de parcelle')],
-  view.road&&view.distances.road&&['#995000',bi('Strasse/Weg','Route/chemin')]
- ].filter(Boolean).map(([color,name,style])=>`<span><i class="${style||''}" style="color:${color}"></i>${name}</span>`).join('')+'</div>':'')
+ legend.innerHTML=(extra.length?`<div class="zoneKey">${extra.map(([color,name,cls])=>`<span class="${cls||''}"><i style="background:${color}"></i>${name}</span>`).join('')}</div>`:'')+(s.pt?lineLegend(view,hits,done?r:0):'')
  $('#stats').innerHTML=!done?'':!Number.isFinite(d)?'<p class="warn">'+tr("Keine zuverlässige Entfernung im Kartenausschnitt.")+'</p>':`<div class="measurement ${ok?'':'short'}"><div class="soundTitle"><svg viewBox="0 0 24 24" width="20" height="20" role="img" aria-label="${ok?bi('Abstand ausreichend','Distance suffisante'):bi('Achtung','Attention')}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="${ok?'M7 12l3 3 7-7':'M12 7v6m0 4v.1'}"/></svg><b>${bi('Abstand für den Schallradius','Distance pour le rayon acoustique')}</b></div><div class="metrics"><div><small>${tr("Nächster Immissionsort")}</small><strong>${fmt(d)} m</strong></div><div><small>${ok?tr("Reserve"):tr("Es fehlen")}</small><strong>${fmt(Math.abs(d-r))} m</strong></div></div><small>${tr("Maximaler Schallleistungspegel LWA2°C bei A2 (Teillast nach EN 14825) in dB(A)")} <b>${floor(limit(d,+s.p))}</b></small>${Math.abs(d-r)<.3?'<br>'+tr("Grenzfall – Messung prüfen."):''}${!ok?'<strong class="soundError">'+bi('Abstand reicht nicht aus','Distance insuffisante')+'</strong>':''}</div>`
  $('#models').innerHTML=done&&models.length?btn('catalog',Number.isFinite(d)?bi(countFits+' von '+models.length.toLocaleString('de-CH')+' Modellen passen zum Abstand →',countFits+' modèles compatibles sur '+models.length.toLocaleString('fr-CH')+' →'):tr("Wärmepumpe auswählen →"),'plain'):''
  $('#changeNote').innerHTML=changes()
@@ -566,8 +562,8 @@ document.oninput=e=>{
   draft[k]=e.target.value
   if(k==='l')draft.id=null
   if(sizeField){
-   const values=distancesFor(draft,data,own)
-   for(const el of dialog.querySelectorAll('.setbackValues input'))el.placeholder=fmt(values[el.dataset.field]?.d)
+   const values=mapDistances(draft,data,own)
+   for(const el of dialog.querySelectorAll('.setbackValues input'))el.placeholder=distanceHint(values[el.dataset.field])
   }
   return
  }

@@ -52,19 +52,25 @@ function closest(shape,rings){
  }
  return best
 }
-export function distancesFor(s,data,own){
+// Only the map may use provisional centre measurements. PDF and shared
+// form values use distancesFor, which requires a complete footprint.
+export const distancesFor=(s,data,own)=>measureSetbacks(s,data,own,false)
+export const mapDistances=(s,data,own)=>measureSetbacks(s,data,own,true)
+
+function measureSetbacks(s,data,own,allowEstimate){
  const result={}
  if(!s.pt||!own||data?.missing||s.changed)return result
  const shape=footprint(s)
- // Setbacks are measured from the equipment edge, never from the acoustic centre.
- if(!shape.length)return result
- if(!own.clip)result.boundary=closest(shape,own.rings)
+ if(!shape.length&&!allowEstimate)return result
+ const measure=rings=>shape.length?closest(shape,rings):{p:s.pt,...near(s.pt,rings)}
+ if(!own.clip)result.boundary=measure(own.rings)
  const tile=s.pt.map(v=>Math.floor(v/2000)).join('-')
  for(const rings of data.roadbeds||[]){
   if(rings.tile&&rings.tile!==tile)continue
-  const hit=inside(s.pt,rings)?{p:s.pt,q:s.pt,d:0}:closest(shape,rings)
+  const hit=inside(s.pt,rings)?{p:s.pt,q:s.pt,d:0}:measure(rings)
   if(hit.d<=100&&hit.d<(result.road?.d??Infinity))result.road=hit
  }
+ if(!shape.length)for(const hit of Object.values(result))hit.provisional=true
  return result
 }
 

@@ -1,6 +1,6 @@
 import {parcelData,coverage,labels,measure} from './data.js'
-import {roadbeds,distancesFor} from './distances.js'
-import {draw,northArrow} from './map.js'
+import {roadbeds,mapDistances} from './distances.js'
+import {draw,northArrow,lineLegend} from './map.js'
 import {num} from './domain.js'
 import {measures,selections,tr,lang} from './locale.js'
 const fields=['address','parcel','make','type','l','p','proof','width','depth','angle','boundary','road','cool','class','kg','version','point','facade','radius','date','fws','origin','basis']
@@ -95,19 +95,13 @@ async function showMap(root,shared){
  const state={pt,center:pt,changed,width:shared.width,depth:shared.depth,angle:shared.angle}
  const radius=num(shared.radius)
  const hits=changed?[]:measure(geo,lot,pt).filter(h=>h.d<=coverage(geo,pt))
- const distances=distancesFor(state,geo,lot)
+ const distances=mapDistances(state,geo,lot)
  const reach=Math.max(17,radius||0,hits[0]?.d||0,...Object.values(distances).map(m=>m.d))
  const view={span:Math.min(geo.extent*2,reach*2.9),c:pt,boundary:true,road:true,distances}
- const key=[
-  radius>0&&[hits[0]?.d<radius?'#bb3c35':'#096f60',tr('Schallradius'),'circle'],
-  hits.length&&['#305ba1',bi('Nächste Fassade (Immissionsort)','Façade la plus proche (lieu d’immissions)'),'facade'],
-  distances.boundary&&['#62389a',bi('Parzellenlinie','Limite de parcelle')],
-  distances.road&&['#995000',bi('Strasse/Weg','Route/chemin')]
- ].filter(Boolean)
  root.innerHTML=`<div class="map reviewMap">
  <canvas role="img" aria-label="${bi('Situationsplan mit Standort und Abständen','Plan de situation avec emplacement et distances')}"></canvas>
  ${northArrow()}
- <div class="legend"><div class="lineKey">${key.map(([color,name,cls])=>`<span><i class="${cls||''}" style="color:${color}"></i>${name}</span>`).join('')}</div></div></div>
+ <div class="legend">${lineLegend(view,hits,radius)}</div></div>
  <div class="mapCredit">${tr('AV Bern · Gemeinden BE · © swisstopo')}</div>
  ${changed?'<p class="warn">'+bi('Die Kartendaten haben sich seit dem Teilen geändert. Bitte mit dem Situationsplan abgleichen.','Les données cartographiques ont changé depuis le partage. Comparez avec le plan de situation.')+'</p>':''}`
  const canvas=root.querySelector('canvas')

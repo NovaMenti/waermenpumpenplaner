@@ -62,7 +62,7 @@ header{padding:0 3%}main,main:has(.plan){width:95%;max-width:none;margin:24px au
 .choiceOr{display:flex;align-items:center;gap:12px;color:#526562;font-size:13px}
 .choiceOr::before,.choiceOr::after{content:'';height:1px;flex:1;background:#d6e4de}
 .map .legend[hidden],.map .layers[hidden]{display:none}
-.map .legend{display:block;padding:0;overflow:hidden}
+.map .legend{display:block;padding:0;overflow:hidden;pointer-events:none}
 .map .legend>div{display:flex;flex-wrap:wrap;gap:6px 14px;padding:8px 12px}
 .legend .zoneKey+.lineKey{border-top:1px solid #dce6df}
 .legend .zoneKey i{width:11px;height:11px;border:0;border-radius:3px}
@@ -174,3 +174,5 @@ header{padding:0 3%}main,main:has(.plan){width:95%;max-width:none;margin:24px au
 .grid.dimensions,#filters .grid{align-items:end}
 @media(min-width:480px){.grid.dimensions{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:480px){.map .legend .lineKey{display:flex;flex-wrap:wrap}.map .legend .lineKey span:first-child{flex-basis:100%}}
+.legend i.provisional{width:20px;border-top:2px dashed currentColor}
+.map .legend .distanceKey{align-items:center;gap:6px;border-top:1px solid #dce6df;color:#435e5d;font-size:.95em;padding-block:5px}

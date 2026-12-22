@@ -1,8 +1,26 @@
 import {endLabel,footprint} from './distances.js'
 import {inside,near} from './domain.js'
-import {lang} from './locale.js'
+import {lang,tr} from './locale.js'
 import {coverage} from './data.js'
 export const northArrow=()=>`<svg class="north" viewBox="0 0 36 48" aria-label="${lang==='fr'?'Nord':'Norden'}" role="img"><text x="18" y="13" text-anchor="middle" font-size="13" font-weight="700" fill="#153d40">N</text><path d="M18 17 29 43 18 37 7 43Z" fill="white" stroke="#153d40" stroke-width="1.6"/><path d="M18 17V37L7 43Z" fill="#153d40"/></svg>`
+export function lineLegend(view,hits,radius){
+ const boundary=view.boundary&&view.distances.boundary
+ const road=view.road&&view.distances.road
+ const approximate=(boundary||road)?.provisional
+ const style=approximate?'provisional':''
+ const items=[
+  hits.length&&['#305ba1',lang==='fr'?'Façade la plus proche (lieu d’immissions)':'Nächste Fassade (Immissionsort)','facade'],
+  radius>0&&[hits[0]?.d<radius?'#bb3c35':'#096f60',tr('Schallradius'),'circle'],
+  boundary&&['#62389a',lang==='fr'?'Limite de parcelle':'Parzellenlinie',style],
+  road&&['#995000',lang==='fr'?'Route/chemin':'Strasse/Weg',style]
+ ].filter(Boolean)
+ const basis=approximate
+  ?(lang==='fr'?'≈ Estimation depuis le centre de la pompe':'≈ Schätzung ab Pumpenmitte')
+  :(lang==='fr'?'Distances calculées depuis le bord de l’appareil':'Abstände ab Gerätekante berechnet')
+ return '<div class="lineKey">'+items.map(([color,name,cls])=>`<span><i class="${cls}" style="color:${color}"></i>${name}</span>`).join('')+'</div>'+
+  (boundary||road?`<div class="distanceKey"><i class="${style}"></i>${basis}</div>`:'')
+}
+
 export function draw(canvas,data,s,own,r,hits,view){
  const ctx=canvas.getContext('2d'),w=canvas.clientWidth,H=canvas.clientHeight,k=Math.min(w,H)/view.span
  canvas.width=w*2;canvas.height=H*2
@@ -76,6 +94,16 @@ export function draw(canvas,data,s,own,r,hits,view){
  occupied.push(box);return true
  }
  if(s.pt){const [x,y]=xy(s.pt);reserve(x,y,36,36)}
+ // Keep a point near the lower edge visible and draggable under the legend.
+ const legend=canvas.parentElement.querySelector('.legend')
+ if(legend){
+  legend.style.transform=''
+  if(s.pt){
+   const [px,py]=xy(s.pt)
+   if(px+18>legend.offsetLeft&&px-18<legend.offsetLeft+legend.offsetWidth&&py+18>legend.offsetTop&&py-18<H)
+    legend.style.transform='translateY('+Math.min(0,py-22-legend.offsetTop-legend.offsetHeight)+'px)'
+  }
+ }
  const canvasBox=canvas.getBoundingClientRect()
  for(const control of canvas.parentElement.querySelectorAll('.layers,.tools,.legend,.north,.mapTip')){
   const b=control.getBoundingClientRect()
@@ -94,7 +122,7 @@ export function draw(canvas,data,s,own,r,hits,view){
  ctx.font='600 13px Inter'
  for(const entry of dimensions){
   const {m}=entry
-  entry.value=m.d.toFixed(2).replace('.',',')+' m'
+  entry.value=(m.provisional?'≈ ':'')+m.d.toFixed(2).replace('.',',')+' m'
   entry.pos=endLabel(xy(m.p),xy(m.q),ctx.measureText(entry.value).width+22,29,[4,4,w-4,H-4],reserve)
  }
  // Label the nearest visible portion of each actual road centreline.
@@ -139,8 +167,10 @@ export function draw(canvas,data,s,own,r,hits,view){
  }
  for(const {m,color,facade} of dimensions){
   if(facade)continue
+  if(m.provisional)ctx.setLineDash([7,5])
   path([[m.p,m.q]],'white',null,4)
   path([[m.p,m.q]],color,null,2)
+  if(m.provisional)ctx.setLineDash([])
   const [x,y]=xy(m.q)
   ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,3.5,0,7);ctx.fill()
  }
